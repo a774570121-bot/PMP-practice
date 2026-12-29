@@ -14,8 +14,15 @@ BANK.forEach(function(q){ byId[q.id] = q; });
 
 /* ---------- 中文译文（bank_zh） ---------- */
 /* ---------- 版本更新记录（每次升版在最前面加一条，n 为要点数组） ---------- */
-var APP_VER = '5.5';
+var APP_VER = '5.6';
 var VERSIONS = [
+  {v:'5.6', d:'2026-12-29', t:'设置新增「答对后跳题」三档：1 秒 / 2 秒 / 3 秒', n:[
+    '「我的 → 设置」新增「答对后跳题」一行，三档按钮 1秒 / 2秒 / 3秒，点一下即切换并记住，默认仍是 3 秒（升级后习惯不变）',
+    '只作用于练习与错题重做的「答对自动跳题」：答错照旧停住等你看解析；跳题前的倒计时条仍可点任意处取消',
+    '倒计时提示与进度线自动按所选秒数走，选 1 秒时显示「1 秒后自动进入下一题」并只走一格',
+    '档位存本机 cfg.autoSec，覆盖安装、升级都保留；老存档没有这个字段时按 3 秒处理，不会突然变快',
+    '版本：versionCode 47 / versionName 5.6'
+  ]},
   {v:'5.5', d:'2026-12-29', t:'「关于我们」新增 GitHub 项目地址（点开仓库 / 一键复制）', n:[
     '「我的 → 关于我们」新增「开源地址」一栏，显示 https://github.com/a774570121-bot/PMP-practice，地址完整可读（自动换行，不会被截断）',
     '点整行用系统浏览器打开仓库：安卓端走原生桥 AppBridge.open 抛 Intent 给外部浏览器，不在 App 内顶掉刷题页面；没有原生桥的环境退回 window.open',
@@ -680,9 +687,20 @@ function load(){
     var raw = localStorage.getItem(KEY);
     if(raw){ var o = JSON.parse(raw); o.rec=o.rec||{}; o.fav=o.fav||[]; o.days=o.days||{}; o.cfg=o.cfg||{}; return o; }
   }catch(e){}
-  return {rec:{}, fav:[], days:{}, cfg:{dark:1, fs:16, goal:20}, practice:null, exam:null};
+  return {rec:{}, fav:[], days:{}, cfg:{dark:1, fs:16, goal:20, autoSec:3}, practice:null, exam:null};
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+/* 答对后自动跳题的等待秒数：只认 1 / 2 / 3，老存档没这个字段时按 3 秒（与升级前行为一致） */
+function autoSec(){
+  var n = parseInt((S.cfg && S.cfg.autoSec), 10);
+  return (n === 1 || n === 2 || n === 3) ? n : 3;
+}
+function setAutoSec(n){
+  n = parseInt(n, 10);
+  if(n !== 1 && n !== 2 && n !== 3) return;
+  S.cfg.autoSec = n;
+  save();
+}
 /* 题库去重后：清掉指向已删题目的记录，避免错题/收藏计数虚高、进练习时出现空题 */
 (function pruneState(){
   var drop = 0;
@@ -1154,7 +1172,7 @@ function renderQuiz(){
     }
   };
   if(Q.mode==='exam'){ startTick(); renderQuizBar(); }
-  if(autojump && Q.mode==='practice' && idx < total-1) startAutoNext(3);
+  if(autojump && Q.mode==='practice' && idx < total-1) startAutoNext(autoSec());
 }
 function renderQuizBar(){ /* 考试中预留：答题卡入口在最后一题 */ }
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
@@ -1528,6 +1546,13 @@ function viewMe(){
      + '<div class="row" style="gap:8px"><button class="btn sm ghost" id="fsDown">A-</button><button class="btn sm ghost" id="fsUp">A+</button></div></div>'
      + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">每日目标</div><div class="xs dim">当前 '+S.cfg.goal+' 题</div></div>'
      + '<div class="row" style="gap:8px"><button class="btn sm ghost" id="goalDown">-10</button><button class="btn sm ghost" id="goalUp">+10</button></div></div>'
+     + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">答对后跳题</div>'
+     + '<div class="xs dim">答对后 '+autoSec()+' 秒自动进入下一题，点任意处可取消（答错不跳）</div></div>'
+     + '<div class="row" style="gap:6px">'
+     + '<button class="btn sm '+(autoSec()===1?'':'ghost')+'" data-sec="1">1秒</button>'
+     + '<button class="btn sm '+(autoSec()===2?'':'ghost')+'" data-sec="2">2秒</button>'
+     + '<button class="btn sm '+(autoSec()===3?'':'ghost')+'" data-sec="3">3秒</button>'
+     + '</div></div>'
      + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">关于我们</div><div class="xs dim">作者、QQ 群号、GitHub 地址、当前版本 v'+APP_VER+'</div></div>'
      + '<button class="btn sm ghost" id="btnAbout">查看</button></div>'
      + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">更新日志</div><div class="xs dim">v1.0 → v'+APP_VER+' 全部版本变化 · 每次更新都会记录</div></div>'
@@ -1549,6 +1574,15 @@ function viewMe(){
   $('#fsDown').onclick = function(){ S.cfg.fs = Math.max(14, S.cfg.fs-1); applyCfg(); save(); viewMe(); };
   $('#goalUp').onclick = function(){ S.cfg.goal = Math.min(100, S.cfg.goal+10); save(); viewMe(); };
   $('#goalDown').onclick = function(){ S.cfg.goal = Math.max(10, S.cfg.goal-10); save(); viewMe(); };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-sec]'), function(b){
+    b.onclick = function(){
+      var n = parseInt(b.getAttribute('data-sec'), 10);
+      if(n === autoSec()){ toast('已经是 ' + n + ' 秒'); return; }
+      setAutoSec(n);
+      toast('答对后 ' + n + ' 秒自动跳题');
+      viewMe();
+    };
+  });
   $('#btnLangSet').onclick = function(){ cycleLang(); viewMe(); };
   $('#btnSound').onclick = function(){ S.cfg.sound = soundOn()?0:1; save(); if(soundOn()) sfx('ok'); viewMe(); };
   $('#btnVol').onclick = function(){ cycleVol(); save(); if(soundOn()) sfx('ok'); viewMe(); };

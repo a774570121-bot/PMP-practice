@@ -1,10 +1,10 @@
 # PMP 刷题 · Android 版
 
-离线可用的 PMP 考试刷题 App，安卓安装包在 `dist/PMP-v5.5.apk`（约 1117 KB，无需联网，2683 题）。
+离线可用的 PMP 考试刷题 App，安卓安装包在 `dist/PMP-v5.6.apk`（约 1117 KB，无需联网，2683 题）。
 
 ## 安装
 
-1. 把 `dist/PMP-v5.5.apk` 传到安卓手机（微信文件传输 / 数据线 / 网盘均可）
+1. 把 `dist/PMP-v5.6.apk` 传到安卓手机（微信文件传输 / 数据线 / 网盘均可）
 2. 手机上点击安装，系统提示"未知来源"时允许本次安装
 3. 桌面出现「PMP 刷题」图标，打开即用
 
@@ -672,15 +672,6 @@ v2.1 的五套是「同一条上行琶音换五种音色」，听感雷同；本
 - `build.ps1` 第 102–104 行已改为用 `$VER` 变量拼接，升版只动第 11 行，产物自动落到 `dist/PMP-v<版本号>.apk`。
 - 历史包已全部改名（44 个，v1.0–v5.3），内容与签名未变，仅文件名不同。
 
-## v5.5（2026-12-29）「关于我们」新增 GitHub 项目地址 + 一键同步脚本
-- 「我的 → 关于我们」新增「开源地址」一栏，显示仓库地址 `https://github.com/a774570121-bot/PMP-practice`，整行换行显示，窄屏也不会被截断
-- 点整行用**系统浏览器**打开仓库：安卓端新增原生桥 `AppBridge.open(url)`，用 `Intent.ACTION_VIEW` + `FLAG_ACTIVITY_NEW_TASK` 抛给外部浏览器，不在 WebView 里把刷题页顶掉（顶掉后返回就回不到原题了）；没有原生桥的环境退回 `window.open`
-- 右侧「复制」按钮单独复制地址并弹「GitHub 地址已复制：…」，点了不会顺带跳转（`stopPropagation`）
-- 地址只放行 `http/https`，桥接方法在 Java 端也再校验一次，避免被拼出奇怪的 intent
-- 新增 `push_github.ps1`：一条命令把全部源码同步到 `main` 并建 Release 挂当前 APK（详见下方「每次更新怎么同步到 GitHub」）
-- 版本：versionCode 46 / versionName 5.5
-- 回归：新增 `test_v55_github.js` 53 项全过；`test_v54_icon.js` 45 项（版本断言已改为动态，以后升版不再误报）、`test_v53_about.js` 26 项、`test_v49_mxdm.js` 32 项、`test_v412_zhili.js` 36 项、`test_v48_merge.js` 23 项、`test_v410_resume.js` 23 项全部通过，运行时错误 0
-
 ## 每次更新怎么同步到 GitHub
 
 仓库：<https://github.com/a774570121-bot/PMP-practice>（私有）
@@ -711,6 +702,27 @@ token 已配置好，日常不用再设：本机用户环境变量 `GITHUB_TOKEN
 | 试运行 | `.\push_github.ps1 -DryRun` 只打印要传哪些文件；`-SkipRelease` 只推源码 |
 
 PAT 说明：token 用细粒度 PAT，只给这一个仓库的 `Contents: Read and write` + `Metadata: Read` 即可；用完记得 revoke。
+
+## v5.6（2026-12-29）设置新增「答对后跳题」三档：1 / 2 / 3 秒
+
+- 「我的 → 设置」新增「答对后跳题」一行，三个档位按钮 `1秒` / `2秒` / `3秒`，点一下立即生效并记住，当前档位置亮
+- 默认 3 秒，与升级前完全一致，老用户不会突然觉得题跳快了；老存档里没有这个字段时同样按 3 秒处理
+- 只影响「答对后自动进入下一题」这一条：答错仍然停在本道题等你看解析
+- 跳题前那条倒计时仍然可以点任意处取消，取消后不再跳；换档位不改变这条
+- 倒计时文案与进度线跟着档位走：选 1 秒时显示「答对了 · 1 秒后自动进入下一题」，进度线只走一格
+- 档位存在本机 `cfg.autoSec`，覆盖安装、升级都保留；手改存档写成非法值（如 5）时自动回落 3 秒
+- 版本：versionCode 47 / versionName 5.6
+- 回归：新增 `test_v56_autosec.js` 40 项（三档真实计时、切换即写存档、1 秒档仍可取消、脏数据回落）全过；`test_v47_cancel.js` 24 项、`test_v55_github.js` 53 项（版本断言改为动态）、`test_v54_icon.js` 45 项、`test_v53_about.js` 26 项、`test_v49_mxdm.js` 32 项、`test_v412_zhili.js` 36 项、`test_v48_merge.js` 23 项、`test_v410_resume.js` 23 项全过，运行时错误 0
+
+## v5.5（2026-12-29）「关于我们」新增 GitHub 项目地址 + 一键同步脚本
+
+- 「我的 → 关于我们」新增「开源地址」一栏，显示仓库地址 `https://github.com/a774570121-bot/PMP-practice`，整行换行显示，窄屏也不会被截断
+- 点整行用**系统浏览器**打开仓库：安卓端新增原生桥 `AppBridge.open(url)`，用 `Intent.ACTION_VIEW` + `FLAG_ACTIVITY_NEW_TASK` 抛给外部浏览器，不在 WebView 里把刷题页顶掉（顶掉后返回就回不到原题了）；没有原生桥的环境退回 `window.open`
+- 右侧「复制」按钮单独复制地址并弹「GitHub 地址已复制：…」，点了不会顺带跳转（`stopPropagation`）
+- 地址只放行 `http/https`，桥接方法在 Java 端也再校验一次，避免被拼出奇怪的 intent
+- 新增 `push_github.ps1`：一条命令把全部源码同步到 `main` 并建 Release 挂当前 APK（详见下方「每次更新怎么同步到 GitHub」）
+- 版本：versionCode 46 / versionName 5.5
+- 回归：新增 `test_v55_github.js` 53 项全过；`test_v54_icon.js` 45 项（版本断言已改为动态，以后升版不再误报）、`test_v53_about.js` 26 项、`test_v49_mxdm.js` 32 项、`test_v412_zhili.js` 36 项、`test_v48_merge.js` 23 项、`test_v410_resume.js` 23 项全部通过，运行时错误 0
 
 ## v5.4（2026-12-29）换桌面图标：渐变球体主视觉 + 保留 PMP 字母
 - 桌面图标整套重绘：48 / 72 / 96 / 144 / 192 五个密度逐张生成（不是缩同一张图），圆角半径仍是 22%
