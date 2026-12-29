@@ -1,10 +1,10 @@
 # PMP 刷题 · Android 版
 
-离线可用的 PMP 考试刷题 App，安卓安装包在 `dist/PMP-v5.3.apk`（约 1101 KB，无需联网，2683 题）。
+离线可用的 PMP 考试刷题 App，安卓安装包在 `dist/PMP-v5.5.apk`（约 1117 KB，无需联网，2683 题）。
 
 ## 安装
 
-1. 把 `dist/PMP-v5.3.apk` 传到安卓手机（微信文件传输 / 数据线 / 网盘均可）
+1. 把 `dist/PMP-v5.5.apk` 传到安卓手机（微信文件传输 / 数据线 / 网盘均可）
 2. 手机上点击安装，系统提示"未知来源"时允许本次安装
 3. 桌面出现「PMP 刷题」图标，打开即用
 
@@ -671,6 +671,56 @@ v2.1 的五套是「同一条上行琶音换五种音色」，听感雷同；本
 - 原因：GitHub Release 资产名会过滤中文字符（曾把 `PMP刷题-v5.3.apk` 存成 `PMP.-v5.3.apk`），命令行与网盘传输也容易乱码。
 - `build.ps1` 第 102–104 行已改为用 `$VER` 变量拼接，升版只动第 11 行，产物自动落到 `dist/PMP-v<版本号>.apk`。
 - 历史包已全部改名（44 个，v1.0–v5.3），内容与签名未变，仅文件名不同。
+
+## v5.5（2026-12-29）「关于我们」新增 GitHub 项目地址 + 一键同步脚本
+- 「我的 → 关于我们」新增「开源地址」一栏，显示仓库地址 `https://github.com/a774570121-bot/PMP-practice`，整行换行显示，窄屏也不会被截断
+- 点整行用**系统浏览器**打开仓库：安卓端新增原生桥 `AppBridge.open(url)`，用 `Intent.ACTION_VIEW` + `FLAG_ACTIVITY_NEW_TASK` 抛给外部浏览器，不在 WebView 里把刷题页顶掉（顶掉后返回就回不到原题了）；没有原生桥的环境退回 `window.open`
+- 右侧「复制」按钮单独复制地址并弹「GitHub 地址已复制：…」，点了不会顺带跳转（`stopPropagation`）
+- 地址只放行 `http/https`，桥接方法在 Java 端也再校验一次，避免被拼出奇怪的 intent
+- 新增 `push_github.ps1`：一条命令把全部源码同步到 `main` 并建 Release 挂当前 APK（详见下方「每次更新怎么同步到 GitHub」）
+- 版本：versionCode 46 / versionName 5.5
+- 回归：新增 `test_v55_github.js` 53 项全过；`test_v54_icon.js` 45 项（版本断言已改为动态，以后升版不再误报）、`test_v53_about.js` 26 项、`test_v49_mxdm.js` 32 项、`test_v412_zhili.js` 36 项、`test_v48_merge.js` 23 项、`test_v410_resume.js` 23 项全部通过，运行时错误 0
+
+## 每次更新怎么同步到 GitHub
+
+仓库：<https://github.com/a774570121-bot/PMP-practice>（私有）
+
+升版后的固定流程只有三条命令：
+
+```powershell
+# 1. 本地构建（版本号只改 build.ps1 里的 $VER / $VCODE，Manifest 会被自动注入）
+.\build.ps1
+
+# 2. 本地提交（保留变更记录，方便回滚）
+git add -A; git commit -m "v5.6：..."
+
+# 3. 同步到 GitHub：源码推到 main + APK 挂 Release
+$env:GITHUB_TOKEN = '<新 PAT>'
+.\push_github.ps1
+```
+
+`push_github.ps1` 做的事：
+
+| 步骤 | 实现 |
+|---|---|
+| 版本识别 | 默认读 `app.js` 的 `APP_VER`，也可 `-Ver 5.6` 指定 |
+| 传文件 | 走 Git Data API（`blobs → trees → commits → refs`），只传内容有变化的文件；本机 `git push` 直连 443 常年超时/重置，所以绕开传输层 |
+| 范围 | 只推 `git ls-files` 跟踪的文件，`dist/`、`*.apk`、`*.keystore` 被 `.gitignore` 挡住，不会误传签名材料和几十个历史包 |
+| 发布 | 建 tag `v<版本>` 的 Release，说明自动从 `app.js` 的 `VERSIONS` 抽当前版本要点，资产名固定 `PMP-v<版本>.apk` |
+| 试运行 | `.\push_github.ps1 -DryRun` 只打印要传哪些文件；`-SkipRelease` 只推源码 |
+
+PAT 说明：token 用细粒度 PAT，只给这一个仓库的 `Contents: Read and write` + `Metadata: Read` 即可；用完记得 revoke。
+
+## v5.4（2026-12-29）换桌面图标：渐变球体主视觉 + 保留 PMP 字母
+- 桌面图标整套重绘：48 / 72 / 96 / 144 / 192 五个密度逐张生成（不是缩同一张图），圆角半径仍是 22%
+- 底图换成细长渐变的球体视觉：左上蓝紫 → 中部橙粉 → 右下亮白，球体边缘带一圈白色高光环
+- 原图标的白色「PMP」三个字母保留：从旧 PNG 按像素提取（低饱和 + 高亮度判定：色度 chroma < 45 且最暗通道 > 175，边缘按亮度做软过渡），叠到新底图顶部，字形、倾斜角、位置比例都没动
+- 旧图标下方那条细弧线勾没有保留：新底图中下部是高亮粉白色，白线叠上去几乎看不见，留着像脏点
+- 四角由旧版的白色半透明（alpha≈220）改成全透明，贴在任何颜色的壁纸上都不会露白边
+- 顺手修掉构建脚本的三处隐患：①新增 `$VER` / `$VCODE` 变量，在 aapt2 link 前注入 Manifest，避免脚本与清单两处手改不同步（此前 `$VER` 根本没定义，产物会存成 `PMP-v.apk`）；②javac 改为编译全部 java 文件（旧版只列 MainActivity.java + R.java，会漏掉 AppBridge / Reminders，装上去提醒与复制功能全废）；③题库改由 `gen_bank.js` 合并 15 个文件（旧版只拼 10 个，会缺 1445 道模拟卷，只剩 1222 题）
+- `gen_bank.js` 一并收进项目根，构建链条自包含
+- 版本：versionCode 45 / versionName 5.4 / 1,117 KB（1,143,928 B）/ SHA-256 `CCB2BEE325418ADF360B14189E4DDCC05C9392D204E1C8A2D0CEBAB2CDBDCC0C` / 证书与前版一致（可覆盖安装不丢记录）
+- 回归：新增 `test_v54_icon.js` 45 项（五密度图标尺寸/透明通道、APP_VER 与 VERSIONS、Manifest、build.ps1 关键行、产物体积）全过；`test_v53_about.js` 26 项、`test_v49_mxdm.js` 32 项、`test_v412_zhili.js` 36 项、`test_v48_merge.js` 23 项、`test_v410_resume.js` 23 项、`test_v31_log.js`（45 条日志、2683 题）全过，运行时错误 0
 
 ## v5.3（2026-12-29）「我的」新增「关于我们」页
 - 「我的 → 设置」新增「关于我们」菜单（在「更新日志」上方），点进去是独立页面：顶部卡片显示 App 名、项目部作者「东东」、题库总量 2683 题、当前版本号

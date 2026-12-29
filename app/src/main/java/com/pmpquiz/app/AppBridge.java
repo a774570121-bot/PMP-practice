@@ -86,4 +86,29 @@ public class AppBridge {
             return false;
         }
     }
+
+    /**
+     * 用系统浏览器打开外部链接（关于我们里的 GitHub 项目地址）。
+     * 不用 WebView 内跳转，避免把 App 页面顶掉后又回不来。
+     * 返回 true 表示已成功发起跳转。
+     */
+    @JavascriptInterface
+    public boolean open(String url) {
+        try {
+            if (url == null) return false;
+            String u = url.trim();
+            if (!u.startsWith("http://") && !u.startsWith("https://")) return false;
+            final android.content.Intent it = new android.content.Intent(
+                    android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u));
+            it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            ui.post(new Runnable() {
+                public void run() {
+                    try { act.startActivity(it); } catch (Exception ignored) {}
+                }
+            });
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
 }

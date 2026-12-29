@@ -1,104 +1,103 @@
-﻿# 一键重建 PMP 刷题 APK
-# 依赖：JDK 17、Android SDK(build-tools 34 + platform 34)，路径见下方变量
+﻿# 一键重建 PMP 刷题 APK（项目根为唯一构建真相）
+# 依赖：JDK 17、Android SDK build-tools 34 / platform android-34、Node（生成题库）
 # 用法：powershell -ExecutionPolicy Bypass -File build.ps1
+# 说明：所有中间产物落在英文路径 C:\Android\work\pmpapp（aapt2 不支持中文路径），
+#       版本号只需改下面 $VER / $VCODE 两行，Manifest 会被自动注入，产物落 dist\PMP-v<VER>.apk
 
 $ErrorActionPreference = 'Stop'
 
-$proj    = Split-Path -Parent $MyInvocation.MyCommand.Path
-$jdk     = "C:\Android\jdk17\jdk-17.0.21.1+2"
-$sdk     = "C:\Android\sdk"
-$bt      = "$sdk\build-tools\34.0.0"
-$androidJar = "$sdk\platforms\android-34\android.jar"
-$work    = "C:\Android\work\pmpapp"      # 纯英文路径（aapt2 不支持中文路径）
-$ks      = "$work\debug.keystore"
-$ksPass  = "pmpquiz123"
+$PROJ = Split-Path -Parent $MyInvocation.MyCommand.Path
+$SDK  = 'C:\Android\sdk'
+$BT   = Join-Path $SDK 'build-tools\34.0.0'
+$JAR  = Join-Path $SDK 'platforms\android-34\android.jar'
+$JAVA = 'C:\Android\jdk17\jdk-17.0.21.1+2\bin'
+$NODE = 'C:\Users\dd\AppData\Local\Doubao\User Data\sandbox_runtime\bases\443d029cf52a32ab98529bf54f395ce1\node\node.exe'
+$W    = 'C:\Android\work\pmpapp'
+$SRC  = Join-Path $W 'src'
+$OUT  = Join-Path $W 'build'
+$DATA = Join-Path $PROJ 'app\src\main\assets\www\data'
 
-$env:JAVA_HOME = $jdk
-$env:Path = "$jdk\bin;$env:Path"
+$VER   = '5.5'      # versionName（次版本 0-9，满 9 进主版本）
+$VCODE = 46         # versionCode，连续递增
 
-$need = @("$bt\aapt2.exe", "$bt\d8.bat", "$bt\zipalign.exe", "$bt\apksigner.bat", $androidJar)
-foreach ($p in $need) {
-  if (-not (Test-Path $p)) { throw "缺少构建组件: $p" }
-}
+$GENB = Join-Path $PROJ 'gen_bank.js'
+if (-not (Test-Path $GENB)) { $GENB = Join-Path $W 'gen_bank.js' }
+if (-not (Test-Path $GENB)) { throw '缺少 gen_bank.js' }
+if (-not (Test-Path $NODE)) { throw "缺少 node: $NODE" }
 
-# 1. 数据：4 个 JSON 合并为 bank.js
-Write-Host "[1/7] 合并题库…" -ForegroundColor Cyan
-$dataDir = "$proj\app\src\main\assets\www\data"
-$all = @()
-foreach ($f in 'bank_p.json', 'bank_r1.json', 'bank_r2.json', 'bank_b.json', 'bank_en.json', 'bank_sg.json', 'bank_pp.json', 'bank_ts.json', 'bank_ol.json', 'bank_br.json') {
-  $fp = "$dataDir\$f"
-  if (Test-Path $fp) { $all += Get-Content -LiteralPath $fp -Raw -Encoding UTF8 | ConvertFrom-Json }
-}
-$bankJs = "window.BANK=" + (ConvertTo-Json $all -Depth 6 -Compress) + ";"
-$zhJs = "window.BANK_ZH={};"
-$zhPath = "$dataDir\bank_zh.json"
-if (Test-Path $zhPath) {
-  $zh = Get-Content -LiteralPath $zhPath -Raw -Encoding UTF8 | ConvertFrom-Json
-  $zhJs = "window.BANK_ZH=" + (ConvertTo-Json $zh -Depth 6 -Compress) + ";"
-  Write-Host "      中文译文 $((($zh.PSObject.Properties) | Measure-Object).Count) 条"
-}
-[IO.File]::WriteAllText("$dataDir\bank.js", $bankJs + "`n" + $zhJs, (New-Object System.Text.UTF8Encoding($false)))
-Write-Host "      共 $($all.Count) 题"
+Write-Host '[1/7] 生成题库 bank.js' -ForegroundColor Cyan
+& $NODE $GENB $DATA (Join-Path $DATA 'bank.js')
+if ($LASTEXITCODE -ne 0) { throw 'gen_bank failed' }
 
-# 2. 同步到英文工作目录
-Write-Host "[2/7] 同步源码…" -ForegroundColor Cyan
-if (Test-Path $work) { Remove-Item "$work\src" -Recurse -Force -ErrorAction SilentlyContinue }
-New-Item -ItemType Directory -Force $work | Out-Null
-Copy-Item "$proj\app\src" "$work\src" -Recurse -Force
-New-Item -ItemType Directory -Force "$work\build\gen", "$work\build\classes", "$work\build\dex" | Out-Null
+Write-Host '[2/7] 同步源码到英文目录' -ForegroundColor Cyan
+robocopy (Join-Path $PROJ 'app\src') $SRC /E /NFL /NDL /NJH /NJS /NP | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "robocopy failed: $LASTEXITCODE" }
+if (Test-Path $OUT) { Remove-Item $OUT -Recurse -Force }
+New-Item -ItemType Directory -Path $OUT, (Join-Path $OUT 'classes'), (Join-Path $OUT 'dex'), (Join-Path $OUT 'gen') -Force | Out-Null
 
-# 3. 资源编译
-Write-Host "[3/7] 编译资源…" -ForegroundColor Cyan
-& "$bt\aapt2.exe" compile --dir "$work\src\main\res" -o "$work\build\compiled.zip"
+Write-Host '[3/7] 编译资源' -ForegroundColor Cyan
+& (Join-Path $BT 'aapt2.exe') compile --dir (Join-Path $SRC 'main\res') -o (Join-Path $OUT 'compiled.zip')
+if ($LASTEXITCODE -ne 0) { throw 'aapt2 compile failed' }
 
-# 4. 资源链接（注意：不带 -A，assets 稍后手动写入正斜杠路径）
-Write-Host "[4/7] 链接资源与清单…" -ForegroundColor Cyan
-& "$bt\aapt2.exe" link -o "$work\build\base.apk" -I $androidJar `
-    --manifest "$work\src\main\AndroidManifest.xml" -R "$work\build\compiled.zip" `
-    --java "$work\build\gen" --auto-add-overlay --min-sdk-version 24 --target-sdk-version 34
+Write-Host "[4/7] 链接资源与清单（versionName $VER / versionCode $VCODE）" -ForegroundColor Cyan
+$maniSrc = [IO.File]::ReadAllText((Join-Path $SRC 'main\AndroidManifest.xml'), [Text.Encoding]::UTF8)
+$maniSrc = [regex]::Replace($maniSrc, 'android:versionCode="\d+"', ('android:versionCode="' + $VCODE + '"'))
+$maniSrc = [regex]::Replace($maniSrc, 'android:versionName="[^"]*"', ('android:versionName="' + $VER + '"'))
+$maniOut = Join-Path $OUT 'AndroidManifest.xml'
+[IO.File]::WriteAllText($maniOut, $maniSrc, (New-Object System.Text.UTF8Encoding($false)))
+& (Join-Path $BT 'aapt2.exe') link -o (Join-Path $OUT 'base.apk') -I $JAR `
+    --manifest $maniOut -R (Join-Path $OUT 'compiled.zip') `
+    --java (Join-Path $OUT 'gen') --min-sdk-version 24 --target-sdk-version 34 --auto-add-overlay
+if ($LASTEXITCODE -ne 0) { throw 'aapt2 link failed' }
 
-# 5. Java 编译 + dex
-Write-Host "[5/7] 编译 Java 与 dex…" -ForegroundColor Cyan
-& javac -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath $androidJar `
-    -d "$work\build\classes" `
-    "$work\src\main\java\com\pmpquiz\app\MainActivity.java" `
-    "$work\build\gen\com\pmpquiz\app\R.java"
-$classes = (Get-ChildItem "$work\build\classes" -Recurse -Filter '*.class').FullName
-& java -cp "$bt\lib\d8.jar" com.android.tools.r8.D8 --lib $androidJar --min-api 24 --output "$work\build\dex" $classes
+Write-Host '[5/7] 编译 Java 与 dex' -ForegroundColor Cyan
+$javaFiles = @(Get-ChildItem (Join-Path $SRC 'main\java') -Recurse -Filter *.java | ForEach-Object { $_.FullName })
+$javaFiles += @(Get-ChildItem (Join-Path $OUT 'gen') -Recurse -Filter *.java | ForEach-Object { $_.FullName })
+Write-Host ("      java 文件 " + $javaFiles.Count + " 个")
+& (Join-Path $JAVA 'javac.exe') -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath $JAR -cp $JAR -d (Join-Path $OUT 'classes') $javaFiles
+if ($LASTEXITCODE -ne 0) { throw 'javac failed' }
+$env:JAVA_HOME = 'C:\Android\jdk17\jdk-17.0.21.1+2'
+$env:PATH = $JAVA + ';' + $env:PATH
+$classFiles = @(Get-ChildItem (Join-Path $OUT 'classes') -Recurse -Filter *.class | ForEach-Object { $_.FullName })
+& (Join-Path $BT 'd8.bat') --lib $JAR --release --min-api 24 --output (Join-Path $OUT 'dex') $classFiles
+if ($LASTEXITCODE -ne 0) { throw 'd8 failed' }
 
-# 6. 打包 assets + dex
-Write-Host "[6/7] 打包 assets…" -ForegroundColor Cyan
-Copy-Item "$work\build\base.apk" "$work\build\staged.apk" -Force
+Write-Host '[6/7] 打包 assets 与 dex' -ForegroundColor Cyan
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zip = [System.IO.Compression.ZipFile]::Open("$work\build\staged.apk", 'Update')
-[System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-  $zip, "$work\build\dex\classes.dex", "classes.dex",
-  [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
-$www = "$work\src\main\assets\www"
-Get-ChildItem $www -Recurse -File | Where-Object { $_.Extension -ne '.json' } | ForEach-Object {
-  $rel = $_.FullName.Substring($www.Length + 1).Replace('\', '/')
-  $name = "assets/www/$rel"
-  $e = $zip.GetEntry($name); if ($e) { $e.Delete() }
-  [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-    $zip, $_.FullName, $name, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+$staged = Join-Path $OUT 'staged.apk'
+Copy-Item (Join-Path $OUT 'base.apk') $staged -Force
+$zip = [System.IO.Compression.ZipFile]::Open($staged, 'Update')
+function Add-Entry($zip, $entryName, $srcPath) {
+  $old = $zip.GetEntry($entryName)
+  if ($old) { $old.Delete() }
+  $e = $zip.CreateEntry($entryName, [System.IO.Compression.CompressionLevel]::Optimal)
+  $s = $e.Open()
+  $bytes = [System.IO.File]::ReadAllBytes($srcPath)
+  $s.Write($bytes, 0, $bytes.Length)
+  $s.Close()
+}
+Add-Entry $zip 'classes.dex' (Join-Path $OUT 'dex\classes.dex')
+$www = Join-Path $SRC 'main\assets\www'
+foreach ($f in Get-ChildItem $www -Recurse -File) {
+  if ($f.DirectoryName -eq (Join-Path $www 'data') -and $f.Extension -eq '.json') { continue }
+  $rel = $f.FullName.Substring($www.Length).TrimStart('\').Replace('\', '/')
+  Add-Entry $zip ('assets/www/' + $rel) $f.FullName
 }
 $zip.Dispose()
 
-# 7. 对齐 + 签名
-Write-Host "[7/7] 对齐与签名…" -ForegroundColor Cyan
-& "$bt\zipalign.exe" -f -p 4 "$work\build\staged.apk" "$work\build\aligned.apk"
+Write-Host '[7/7] 对齐与签名' -ForegroundColor Cyan
+& (Join-Path $BT 'zipalign.exe') -f 4 $staged (Join-Path $OUT 'aligned.apk')
+if ($LASTEXITCODE -ne 0) { throw 'zipalign failed' }
+$ks = Join-Path $W 'debug.keystore'
+& (Join-Path $BT 'apksigner.bat') sign --ks $ks --ks-key-alias pmpquiz `
+    --ks-pass pass:pmpquiz123 --key-pass pass:pmpquiz123 `
+    --out (Join-Path $OUT "PMP-v$VER.apk") (Join-Path $OUT 'aligned.apk')
+if ($LASTEXITCODE -ne 0) { throw 'apksigner failed' }
+& (Join-Path $BT 'apksigner.bat') verify (Join-Path $OUT "PMP-v$VER.apk")
+if ($LASTEXITCODE -ne 0) { throw 'apksigner verify failed' }
 
-if (-not (Test-Path $ks)) {
-  & keytool -genkeypair -keystore $ks -alias pmpquiz -storepass $ksPass -keypass $ksPass `
-      -keyalg RSA -keysize 2048 -validity 10950 `
-      -dname "CN=PMP Quiz, OU=Dev, O=PMPQuiz, L=Shenzhen, ST=Guangdong, C=CN"
-}
-& "$bt\apksigner.bat" sign --ks $ks --ks-pass "pass:$ksPass" --key-pass "pass:$ksPass" `
-    --ks-key-alias pmpquiz --v1-signing-enabled true --v2-signing-enabled true `
-    --out "$work\build\pmp-quiz-signed.apk" "$work\build\aligned.apk"
-& "$bt\apksigner.bat" verify "$work\build\pmp-quiz-signed.apk"
-
-New-Item -ItemType Directory -Force "$proj\dist" | Out-Null
-Copy-Item "$work\build\pmp-quiz-signed.apk" "$proj\dist\PMP-v$VER.apk" -Force
-$size = [math]::Round((Get-Item "$proj\dist\PMP-v$VER.apk").Length / 1KB, 1)
-Write-Host "完成 → dist\PMP-v$VER.apk ($size KB)" -ForegroundColor Green
+New-Item -ItemType Directory -Force (Join-Path $PROJ 'dist') | Out-Null
+$dst = Join-Path $PROJ "dist\PMP-v$VER.apk"
+Copy-Item (Join-Path $OUT "PMP-v$VER.apk") $dst -Force
+$apk = Get-Item -LiteralPath $dst
+Write-Host ("完成 → dist\{0}  {1:N0} KB" -f $apk.Name, ($apk.Length / 1024)) -ForegroundColor Green

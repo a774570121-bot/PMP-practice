@@ -14,8 +14,22 @@ BANK.forEach(function(q){ byId[q.id] = q; });
 
 /* ---------- 中文译文（bank_zh） ---------- */
 /* ---------- 版本更新记录（每次升版在最前面加一条，n 为要点数组） ---------- */
-var APP_VER = '5.3';
+var APP_VER = '5.5';
 var VERSIONS = [
+  {v:'5.5', d:'2026-12-29', t:'「关于我们」新增 GitHub 项目地址（点开仓库 / 一键复制）', n:[
+    '「我的 → 关于我们」新增「开源地址」一栏，显示 https://github.com/a774570121-bot/PMP-practice，地址完整可读（自动换行，不会被截断）',
+    '点整行用系统浏览器打开仓库：安卓端走原生桥 AppBridge.open 抛 Intent 给外部浏览器，不在 App 内顶掉刷题页面；没有原生桥的环境退回 window.open',
+    '右侧「复制」按钮单独复制地址，弹「GitHub 地址已复制」提示；与 QQ 群号共用同一套三级复制兜底（原生剪贴板 → Clipboard API → execCommand）',
+    '配套新增一键发布脚本 push_github.ps1：每次升版后跑一条命令，全部源码与 APK 自动同步到仓库并建 Release',
+    '版本：versionCode 46 / versionName 5.5'
+  ]},
+  {v:'5.4', d:'2026-12-29', t:'换桌面图标：渐变球体作主视觉，保留白色 PMP 字母', n:[
+    '桌面图标整套重绘：底图换成细长渐变的球体视觉（蓝紫→品红→亮粉，带一圈白色高光环），五个密度 48 / 72 / 96 / 144 / 192 px 逐一重新生成，不是简单缩一张图',
+    '原来的白色「PMP」三个字母保留：从旧图标按像素提取（低饱和 + 高亮度判定），叠到新底图顶部，字形、倾斜角、位置比例都没动，只是底下的背景换了',
+    '旧图标下方那条细弧线勾没有保留——新底图中下部是高亮粉白色，白线叠上去几乎看不见，留着反而像脏点',
+    '圆角与透明度跟旧版一致（圆角半径 22%），四角改成全透明，贴在任何颜色的壁纸上都不会露出白边',
+    '版本：versionCode 45 / versionName 5.4'
+  ]},
   {v:'5.3', d:'2026-12-29', t:'「我的」新增「关于我们」页（作者 / QQ 群可复制 / 版本号）', n:[
     '「我的 → 设置」新增「关于我们」菜单项，点进去显示项目部作者「东东」、题库总量、当前版本号 v5.3',
     '联系我们：QQ 群号 887575218，点一下整行即复制到剪贴板，并弹出「QQ 群号已复制：887575218」提示',
@@ -1356,6 +1370,7 @@ function viewLog(){
 /* ---------- 关于我们 ---------- */
 var QQ_GROUP = '887575218';
 var QQ_AUTHOR = '东东';
+var GITHUB_URL = 'https://github.com/a774570121-bot/PMP-practice';
 
 // 复制到剪贴板：原生桥 → Clipboard API → execCommand，逐级兜底
 function legacyCopy(s){
@@ -1391,6 +1406,22 @@ function copyText(s, okMsg, failMsg){
 function copyQQGroup(){
   copyText(QQ_GROUP, 'QQ 群号已复制：' + QQ_GROUP, '复制失败，请长按号码手动选择');
 }
+function copyGithubUrl(){
+  copyText(GITHUB_URL, 'GitHub 地址已复制：' + GITHUB_URL, '复制失败，请长按地址手动选择');
+}
+// 打开外部链接：优先交给系统浏览器（原生桥），否则退回 window.open
+function openExternal(url){
+  try{
+    if(window.AppBridge && typeof window.AppBridge.open === 'function'){
+      if(window.AppBridge.open(url)) return true;
+    }
+  }catch(e){}
+  try{
+    var w = window.open(url, '_blank');
+    if(w) return true;
+  }catch(e){}
+  return false;
+}
 
 function viewAbout(){
   cur='about'; inQuiz(false); setNav('me');
@@ -1416,6 +1447,16 @@ function viewAbout(){
      + '<span class="btn sm ghost" style="pointer-events:none">复制</span></div>'
      + '</div></div>';
 
+  h += '<div class="sec-title"><span>开源地址</span></div>'
+     + '<div class="card pad0">'
+     + '<div class="item" id="rowGH">'
+     + '<div class="grow"><div class="b" style="font-size:14px">GitHub 项目地址</div>'
+     + '<div class="xs dim">点整行用浏览器打开仓库，点右侧「复制」只复制地址</div>'
+     + '<div class="small" style="margin-top:5px;color:var(--acc);word-break:break-all;line-height:1.45">' + GITHUB_URL + '</div></div>'
+     + '<div class="row" style="gap:8px;align-items:center">'
+     + '<span class="btn sm ghost" id="btnGHCopy">复制</span></div>'
+     + '</div></div>';
+
   h += '<div class="card"><div class="small muted">题库纠错、解析补充、新题建议都欢迎进群提。'
      + '版本变化可以回「我的 → 更新日志」查看，每条都写明了改了什么。</div></div>';
   h += '<div class="xs dim" style="text-align:center;margin:16px 0 4px">PMP 刷题 v'+APP_VER+' · 项目部作者 '+QQ_AUTHOR+'</div>';
@@ -1423,6 +1464,11 @@ function viewAbout(){
 
   $('#btnAboutBack').onclick = function(){ go('me'); };
   $('#rowQQ').onclick = function(){ copyQQGroup(); };
+  $('#rowGH').onclick = function(){ openExternal(GITHUB_URL); };
+  $('#btnGHCopy').onclick = function(e){
+    if(e && e.stopPropagation) e.stopPropagation();
+    copyGithubUrl();
+  };
   try{ window.scrollTo(0,0); }catch(e){}
 }
 
@@ -1482,7 +1528,7 @@ function viewMe(){
      + '<div class="row" style="gap:8px"><button class="btn sm ghost" id="fsDown">A-</button><button class="btn sm ghost" id="fsUp">A+</button></div></div>'
      + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">每日目标</div><div class="xs dim">当前 '+S.cfg.goal+' 题</div></div>'
      + '<div class="row" style="gap:8px"><button class="btn sm ghost" id="goalDown">-10</button><button class="btn sm ghost" id="goalUp">+10</button></div></div>'
-     + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">关于我们</div><div class="xs dim">作者、QQ 群号（点按可复制）、当前版本 v'+APP_VER+'</div></div>'
+     + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">关于我们</div><div class="xs dim">作者、QQ 群号、GitHub 地址、当前版本 v'+APP_VER+'</div></div>'
      + '<button class="btn sm ghost" id="btnAbout">查看</button></div>'
      + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">更新日志</div><div class="xs dim">v1.0 → v'+APP_VER+' 全部版本变化 · 每次更新都会记录</div></div>'
      + '<button class="btn sm ghost" id="btnLog">查看</button></div>'
