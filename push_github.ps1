@@ -175,9 +175,32 @@ foreach ($a in $rel.assets) {
     }
 }
 $upUrl = "https://uploads.github.com/repos/$Owner/$Repo/releases/$($rel.id)/assets?name=" + [uri]::EscapeDataString("PMP-v$Ver.apk")
-$asset = Invoke-RestMethod -Uri $upUrl -Method Post -Headers $H -InFile $apk `
-    -ContentType 'application/vnd.android.package-archive' -TimeoutSec 600
-Write-Host "[5/5] 资产已上传：$($asset.name)  $([math]::Round($asset.size/1KB)) KB"
+
+# 上传：先试 .NET。uploads.github.com 在部分网络下会让 SslStream 收到
+# "unexpected EOF or 0 bytes from the transport stream"，此时改用 curl.exe
+# （必须带 --ssl-no-revoke，否则 Schannel 报 CRYPT_E_REVOKED / OFFLINE）
+$asset = $null
+try {
+    $asset = Invoke-RestMethod -Uri $upUrl -Method Post -Headers $H -InFile $apk `
+        -ContentType 'application/vnd.android.package-archive' -TimeoutSec 600
+} catch {
+    Write-Host "    .NET 上传失败（$($_.Exception.Message)），改用 curl.exe 重试"
+    $curl = (Get-Command curl.exe -ErrorAction SilentlyContinue).Source
+    if (-not $curl) { throw '上传失败，且系统里找不到 curl.exe' }
+    $json = & $curl -sS --ssl-no-revoke -X POST `
+        -H "Authorization: Bearer $Token" `
+        -H 'Accept: application/vnd.github+json' `
+        -H 'X-GitHub-Api-Version: 2022-11-28' `
+        -H 'Expect:' `
+        -H 'Content-Type: application/vnd.android.package-archive' `
+        --data-binary "@$apk" $upUrl 2>&1
+    try { $asset = $json | ConvertFrom-Json } catch { $asset = $null }
+    if (-not $asset -or -not $asset.id) { throw "curl 上传失败：$json" }
+}
+if ($asset.size -ne $apkInfo.Length) {
+    throw "上传后体积不一致：远端 $($asset.size) B / 本地 $($apkInfo.Length) B"
+}
+Write-Host "[5/5] 资产已上传：$($asset.name)  $([math]::Round($asset.size/1KB)) KB  digest=$($asset.digest)"
 
 Write-Host ''
 Write-Host "完成 ✔  $tag"
