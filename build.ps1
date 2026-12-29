@@ -99,6 +99,6 @@ if (-not (Test-Path $ks)) {
 & "$bt\apksigner.bat" verify "$work\build\pmp-quiz-signed.apk"
 
 New-Item -ItemType Directory -Force "$proj\dist" | Out-Null
-Copy-Item "$work\build\pmp-quiz-signed.apk" "$proj\dist\PMP刷题-v1.9.apk" -Force
-$size = [math]::Round((Get-Item "$proj\dist\PMP刷题-v1.9.apk").Length / 1KB, 1)
-Write-Host "完成 → dist\PMP刷题-v1.9.apk ($size KB)" -ForegroundColor Green
+Copy-Item "$work\build\pmp-quiz-signed.apk" "$proj\dist\PMP-v$VER.apk" -Force
+$size = [math]::Round((Get-Item "$proj\dist\PMP-v$VER.apk").Length / 1KB, 1)
+Write-Host "完成 → dist\PMP-v$VER.apk ($size KB)" -ForegroundColor Green
