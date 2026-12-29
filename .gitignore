@@ -1,0 +1,26 @@
+# ===== 构建产物 =====
+# 打包输出与中间目录（由 build.ps1 生成）
+build/
+dist/
+*.apk
+*.aab
+
+# 签名材料：绝不入库
+*.keystore
+*.jks
+keystore.properties
+
+# 题库合并产物：由 gen_bank.js 从 data/bank_*.json 现场生成
+app/src/main/assets/www/data/bank.js
+
+# 题库备份 / 历史快照
+*.bak.json
+tools/data_backup_before_dedup/
+
+# ===== 依赖与临时文件 =====
+node_modules/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini
