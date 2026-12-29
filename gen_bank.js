@@ -1,7 +1,7 @@
 const fs = require('fs'), path = require('path');
 const DATA = process.argv[2];
 const OUT = process.argv[3];
-const files = ['bank_p','bank_r1','bank_r2','bank_b','bank_en','bank_sg','bank_pp','bank_ts','bank_ol','bank_br','bank_mx','bank_v1','bank_v2','bank_v3','bank_v4'];
+const files = ['bank_p','bank_r1','bank_r2','bank_b','bank_en','bank_sg','bank_pp','bank_ts','bank_ol','bank_br','bank_mx','bank_v1','bank_v2','bank_v3','bank_v4','bank_v5'];
 let all = [];
 for (const f of files) {
   const p = path.join(DATA, f + '.json');
