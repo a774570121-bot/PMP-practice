@@ -695,9 +695,10 @@ v2.1 的五套是「同一条上行琶音换五种音色」，听感雷同；本
 git add -A; git commit -m "v5.6：..."
 
 # 3. 同步到 GitHub：源码推到 main + APK 挂 Release
-$env:GITHUB_TOKEN = '<新 PAT>'
 .\push_github.ps1
 ```
+
+token 已配置好，日常不用再设：本机用户环境变量 `GITHUB_TOKEN` 已指向发布用的 PAT，脚本启动时自动读取；明文备份放在 `C:\Android\work\gh\token.txt`（在项目目录之外，`.gitignore` 之外，绝不会被推到公开仓库）。换新 token 时两个地方一起换，或临时用 `-Token` 传入。
 
 `push_github.ps1` 做的事：
 
