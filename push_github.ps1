@@ -24,6 +24,11 @@ param(
 $ErrorActionPreference = 'Stop'
 $PROJ = Split-Path -Parent $MyInvocation.MyCommand.Path
 
+# 统一用无 BOM 的 UTF-8 与 git 通信；若沿用带 BOM 的 UTF8Encoding，
+# 管道首行会被写入 U+FEFF，git hash-object 就会把路径读成「﻿.gitattributes」
+$OutputEncoding = New-Object System.Text.UTF8Encoding $false
+try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
+
 if (-not $Token) { throw '缺少 token：先设置 $env:GITHUB_TOKEN，或用 -Token 传入' }
 
 # ---------- 版本号与产物 ----------
@@ -74,13 +79,20 @@ foreach ($e in $remote.tree) { if ($e.type -eq 'blob') { $remoteMap[$e.path] = $
 Write-Host "[1/5] 远端 HEAD $($headSha.Substring(0,7))，已跟踪 blob $($remoteMap.Count) 个"
 
 # ---------- 2. 本地跟踪文件与 blob sha ----------
-$files = @(& git -C $PROJ ls-files)
+# 直接用索引里的 blob sha（git ls-files -s 的第一列），等价于 hash-object，
+# 但不必把 120 条路径回灌给 git 的 stdin——PowerShell 5.1 管道会给首行加 U+FEFF，
+# 会让 git 把第一条路径读成「﻿.gitattributes」而整批失败。
+$files = @()
+$blobShas = @()
+foreach ($ln in @(& git -C $PROJ ls-files -s)) {
+    $ln = $ln.Trim().TrimStart([char]0xFEFF)
+    if ($ln -match '^\d{6} ([0-9a-f]{40}) \d\t(.+)$') {
+        $blobShas += $Matches[1]
+        $files += $Matches[2]
+    }
+}
 if ($files.Count -eq 0) { throw 'git ls-files 为空，检查是否在项目根执行' }
-$blobShas = @($files | & git -C $PROJ hash-object --stdin-paths)
-if ($blobShas.Count -ne $files.Count) { throw "blob 计算数量不匹配：$($blobShas.Count) vs $($files.Count)" }
-# 抽查首个文件，确认 sha 与文件一一对应（曾经出现空行导致 git 读空路径的情况）
-$probe = (& git -C $PROJ hash-object -- (Join-Path $PROJ $files[0])).Trim()
-if ($probe -ne $blobShas[0]) { throw "blob sha 错位：$($files[0]) 单项=$probe 批量=$($blobShas[0])" }
+if ($blobShas.Count -ne $files.Count) { throw "blob 数量不匹配：$($blobShas.Count) vs $($files.Count)" }
 
 $treeItems = @()
 $changed = 0
