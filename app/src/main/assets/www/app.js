@@ -14,8 +14,34 @@ BANK.forEach(function(q){ byId[q.id] = q; });
 
 /* ---------- 中文译文（bank_zh） ---------- */
 /* ---------- 版本更新记录（每次升版在最前面加一条，n 为要点数组） ---------- */
-var APP_VER = '5.7';
+var APP_VER = '6.0';
 var VERSIONS = [
+  {v:'6.0', d:'2026-12-30', t:'逐题计时 + 平均每题用时 + 奶油玻璃主题上背景色', n:[
+    '练习页读秒改成「每题单独计时」：换题就归零，题目上方显示「本题 00:00」，一眼看出这题琢磨了多久',
+    '每题用时逐题累计存本机（新的 qt 字段），退出、继续上次练习都保留；交卷/答题时把首答用时计入平均',
+    '首页统计卡再加一张「平均每题」：用全部首答用时求平均，不足 1 分钟按秒显示，超过按「X 分 Y 秒」',
+    '「我的 → 学习档案」同步显示平均每题用时，与首页同一口径',
+    '奶油玻璃主题按参考图补上背景色：整页蓝紫→淡紫→淡粉的空气感渐变，配右上粉、左下绿的柔光斑，不再是平灰底',
+    '卡片改成半透明玻璃（毛玻璃模糊 + 白色细描边 + 柔投影），hero 与首末两张数据卡渐变加浓，贴近参考图的双渐变数据卡与玻璃浮层',
+    '版本：versionCode 51 / versionName 6.0'
+  ]},
+  {v:'5.9', d:'2026-12-30', t:'练习页实时读秒 + 首页累计学时', n:[
+    '练习、错题重做时，题目上方进度条右侧多一个实时读秒（00:00 逐秒走），本次练习已花多久一眼看得见；切题不归零，退出或回首页才结算',
+    '读秒只在答题时走：离开练习页、切到后台（App 进后台 / 屏幕切换）立即停表，回来继续从原数往下走，不会把挂机时间算进去',
+    '首页统计从 3 张卡扩到 4 张（改 2×2 排列）：新增「累计学时（小时）」，累计练习与考试的真实答题时长，0.1 小时精度',
+    '学时口径只算真在答：练习按实际停留累计、考试按交卷用时累计；模拟考试中途退出不计入（那一轮本来也不保存）',
+    '累计学时存本机 dur 字段，覆盖安装与升版都保留；「我的 → 学习档案」同时多一行累计学时（不足 1 小时按分钟显示）',
+    '版本：versionCode 50 / versionName 5.9'
+  ]},
+  {v:'5.8', d:'2026-12-30', t:'新增「奶油玻璃」主题：后台看板风（第 9 套配色）', n:[
+    '主题扩到 9 套，新增「奶油玻璃」浅色主题，色调取自后台运营看板：冷调乳白底 + 细边框纯白卡片 + 近乎纯黑的正文',
+    '主按钮改成黑色胶囊（黑底白字、细柔投影），选中态用黑色描边 + 荧光黄绿光晕，呼应参考图里黑胶囊标签页与荧光绿高亮点缀',
+    '首页顶部 hero 卡换成柔和绿→乳白→暖橙三段渐变，文字转深色，右侧光斑用荧光黄绿，进度条槽与填充一并跟随（不再用白色，浅底上不会看不见）',
+    '强调色配对：主强调黑 #111418、点缀荧光黄绿 #C8E85B、答对绿 #2E9E62、答错暖橙 #E2643F，绿橙两色都压了饱和度，接近参考图的数据卡',
+    '圆角统一放大到 20px、卡片加 1px 级极轻投影，接近参考图那种「白卡浮在浅灰底上」的层次，又没有厚阴影',
+    '设置页主题入口与面板的说明改成按系列自动统计（基础 / 商务 / 运营），以后再加主题不用改文案',
+    '版本：versionCode 49 / versionName 5.8'
+  ]},
   {v:'5.7', d:'2026-12-29', t:'题库新增 7 题：第7章范围绩效域 / 第8章进度绩效域', n:[
     '新增 7 道单选真题（截图识别收录，V17–V23），主题落在第7章范围绩效域与第8章进度绩效域，全部归入「过程」领域，可在练习与分领域刷题里刷到',
     '进度类 5 题：德尔菲技术消除新人乐观偏差、规划扑克做相对估算、资源平滑削峰不延期、赶工加资源换工期、滚动式规划加速混合项目交付',
@@ -693,9 +719,9 @@ var S = load();
 function load(){
   try{
     var raw = localStorage.getItem(KEY);
-    if(raw){ var o = JSON.parse(raw); o.rec=o.rec||{}; o.fav=o.fav||[]; o.days=o.days||{}; o.cfg=o.cfg||{}; return o; }
+    if(raw){ var o = JSON.parse(raw); o.rec=o.rec||{}; o.fav=o.fav||[]; o.days=o.days||{}; o.cfg=o.cfg||{}; o.dur=o.dur||0; o.qsum=o.qsum||0; o.qcount=o.qcount||0; return o; }
   }catch(e){}
-  return {rec:{}, fav:[], days:{}, cfg:{dark:1, fs:16, goal:20, autoSec:3}, practice:null, exam:null};
+  return {rec:{}, fav:[], days:{}, cfg:{dark:1, fs:16, goal:20, autoSec:3}, practice:null, exam:null, dur:0, qsum:0, qcount:0};
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 /* 答对后自动跳题的等待秒数：只认 1 / 2 / 3，老存档没这个字段时按 3 秒（与升级前行为一致） */
@@ -737,6 +763,66 @@ function fmt(sec){
   sec = Math.max(0, sec|0);
   var m = Math.floor(sec/60), s = sec%60;
   return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+}
+/* ---------- 学时：练习/错题按停留时长累加，考试按交卷用时累加 ---------- */
+function qElapsed(){
+  if(!Q) return 0;
+  return Math.round(((Q.ms || 0) + (Q.t0 ? (Date.now() - Q.t0) : 0)) / 1000);
+}
+/* 本题用时：换题就归零，同一题反复看解析只累加停留时长 */
+function qQElapsed(){
+  if(!Q) return 0;
+  var base = (Q.qt && Q.qt[Q.i]) || 0;
+  return Math.round((base + (Q.qi ? (Date.now() - Q.qi) : 0)) / 1000);
+}
+function flushQuestion(){               // 把当前题从上次结算到现在的时长记到 Q.qt[Q.i]
+  if(!Q || Q.mode === 'exam' || !Q.qi) return;
+  var dt = Date.now() - Q.qi;
+  Q.qi = Date.now();
+  if(dt <= 0) return;
+  Q.qt = Q.qt || {};
+  Q.qt[Q.i] = (Q.qt[Q.i] || 0) + dt;
+}
+function recordQTime(){                 // 判分那一刻：该题首答用时计入平均（同题不重复计）
+  if(!Q || Q.mode === 'exam') return;
+  flushQuestion();
+  var t = (Q.qt && Q.qt[Q.i]) || 0;
+  Q.qdone = Q.qdone || {};
+  if(Q.qdone[Q.i]) return;
+  Q.qdone[Q.i] = 1;
+  if(t > 0){ S.qsum = (S.qsum || 0) + t; S.qcount = (S.qcount || 0) + 1; save(); }
+}
+function avgQSec(){ return S.qcount ? Math.round((S.qsum || 0) / S.qcount / 1000) : 0; }
+function avgQText(){
+  if(!S.qcount) return '暂无';
+  var s = avgQSec(), m = Math.floor(s / 60), r = s % 60;
+  return m ? (m + ' 分 ' + (r < 10 ? '0' + r : r) + ' 秒') : (s + ' 秒');
+}
+function beginSession(){                 // 开始（或继续）一轮练习：总表与逐题表一起走
+  if(!Q || Q.mode === 'exam') return;
+  Q.ms = Q.ms || 0;
+  Q.qt = Q.qt || {};
+  Q.qdone = Q.qdone || {};
+  Q.t0 = Date.now();
+  Q.qi = Date.now();
+}
+function flushSession(){                 // 停表并结算进本机累计学时；重复调用不会重复计
+  if(!Q || Q.mode === 'exam' || !Q.t0) return;
+  flushQuestion();
+  var dt = Date.now() - Q.t0;
+  Q.t0 = Date.now();
+  if(dt <= 0) return;
+  Q.ms = (Q.ms || 0) + dt;
+  S.dur = (S.dur || 0) + dt;
+  save();
+}
+function durMs(){ return Math.max(0, S.dur || 0); }
+function durHours(){ return durMs() / 3600000; }
+function durText(){                      // 学习档案里的口语化写法：不足 1 小时按分钟
+  var m = Math.round(durMs() / 60000);
+  if(m < 60) return m + ' 分钟';
+  var h = Math.floor(m / 60), mm = m % 60;
+  return h + ' 小时' + (mm ? ' ' + mm + ' 分' : '');
 }
 function toast(msg){
   var t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -819,15 +905,17 @@ function viewHome(){
      + '<div class="row between"><div><div class="lab">今日已完成</div>'
      + '<div class="big">'+dn+'<span style="font-size:15px;font-weight:600;opacity:.85"> / '+goal+' 题</span></div></div>'
      + '<div style="text-align:right"><div class="lab">连续打卡</div><div style="font-size:22px;font-weight:800">'+sk+' 天</div></div></div>'
-     + '<div class="pbar" style="background:rgba(255,255,255,.22);margin-top:14px"><i style="width:'+pct+'%;background:#fff"></i></div>'
+     + '<div class="pbar" style="background:var(--heroTrack,rgba(255,255,255,.22));margin-top:14px"><i style="width:'+pct+'%;background:var(--heroFill,#fff)"></i></div>'
      + '</div>';
 
   h += resumeCard();          // 今日完成之后、三个统计数字之前：第二张卡，一打开就看得见
 
-  h += '<div class="stats">'
+  h += '<div class="stats st4">'
      + '<div class="stat"><div class="v">'+st.answered+'</div><div class="k">累计答题</div></div>'
      + '<div class="stat"><div class="v">'+st.acc+'%</div><div class="k">总正确率</div></div>'
      + '<div class="stat"><div class="v" style="color:var(--bad)">'+st.wrong+'</div><div class="k">待攻克错题</div></div>'
+     + '<div class="stat"><div class="v">'+durHours().toFixed(1)+'</div><div class="k">累计学时（小时）</div></div>'
+     + '<div class="stat wide"><div class="v">'+avgQText()+'</div><div class="k">平均每题用时 · 共 '+(S.qcount||0)+' 题计次</div></div>'
      + '</div>';
 
   // 三个入口
@@ -854,7 +942,7 @@ function viewHome(){
 
   screen.innerHTML = h;
   var r = screen.querySelector('[data-act="resume"]');
-  if(r) r.onclick = function(){ Q = S.practice; Q.feedback = true; renderQuiz(); };
+  if(r) r.onclick = function(){ Q = S.practice; Q.feedback = true; Q.ms = Q.ms||0; Q.t0 = 0; renderQuiz(); };
 }
 /* 首页顶部「继续上次练习」：只在真有未作答的题时出现，位置在 hero 卡之前 */
 function resumeCard(){
@@ -1037,6 +1125,7 @@ function ansLabel(q){ return isMulti(q) ? q.a.map(function(i){ return LET[i]; })
 /* ---------- 答题界面 ---------- */
 function renderQuiz(){
   inQuiz(true); setNav(null);
+  if(Q.mode !== 'exam' && !Q.t0) beginSession();          // 新开的练习或旧存档继续：从此刻起走表
   var q = byId[Q.ids[Q.i]];
   var total = Q.ids.length, idx = Q.i;
   var multi = isMulti(q), cur = Q.ans[idx];
@@ -1058,6 +1147,7 @@ function renderQuiz(){
        + '<div class="timer" id="timer">'+fmt(Q.left)+'</div>';
   }else{
     h += '<div class="progress"><i style="width:'+Math.round((idx+1)/total*100)+'%"></i></div>';
+    h += '<div class="timer live" id="timer"><span class="tl">本题</span>'+fmt(qQElapsed())+'</div>';
     h += '<button class="btn sm ghost" id="btnFav">'+(isFav(q.id)?'★ 已收藏':'☆ 收藏')+'</button>';
   }
   h += langBtn(q);
@@ -1127,7 +1217,7 @@ function renderQuiz(){
       Q.ans[Q.i] = i;
       if(Q.feedback){
         var ok = isRight(q, i);
-        mark(q.id, ok);
+        recordQTime(); mark(q.id, ok);
         if(Q.mode==='practice'){ S.practice = Q; save(); }
         FX = ok ? 'ok' : 'bad';
         FXAUTO = ok;                                        // 答对才自动跳，答错停住
@@ -1142,7 +1232,7 @@ function renderQuiz(){
     if(!isAns(Q.ans[Q.i])){ toast('至少选一项'); return; }
     Q.sub[Q.i] = true;
     var mok = isRight(q, Q.ans[Q.i]);
-    mark(q.id, mok);
+    recordQTime(); mark(q.id, mok);
     if(Q.mode==='practice'){ S.practice = Q; save(); }
     FX = mok ? 'ok' : 'bad';
     FXAUTO = mok;
@@ -1167,7 +1257,7 @@ function renderQuiz(){
   document.getElementById('app').appendChild(bar);
   var old = document.querySelectorAll('.bottombar'); if(old.length>1) old[0].remove();
 
-  $('#btnPrev').onclick = function(){ if(Q.i>0){ Q.i--; renderQuiz(); if(Q.mode==='exam') renderQuizBar(); } };
+  $('#btnPrev').onclick = function(){ if(Q.i>0){ flushQuestion(); Q.i--; renderQuiz(); if(Q.mode==='exam') renderQuizBar(); } };
   $('#btnNext').onclick = function(){
     if(Q.mode==='exam'){
       if(idx===total-1){ showCard(); return; }
@@ -1176,10 +1266,11 @@ function renderQuiz(){
       if(!isAns(Q.ans[Q.i])){ toast(multi ? '至少选一项再提交' : '先选一个答案'); return; }
       if(multi && !Q.sub[Q.i]){ toast('先点「提交答案」判分'); return; }
       if(idx===total-1){ finishPractice(); return; }
-      Q.i++; renderQuiz(); renderQuizBar();
+      flushQuestion(); Q.i++; renderQuiz(); renderQuizBar();
     }
   };
-  if(Q.mode==='exam'){ startTick(); renderQuizBar(); }
+  startTick();                                            // 考试走倒计时，练习走实时读秒
+  if(Q.mode==='exam') renderQuizBar();
   if(autojump && Q.mode==='practice' && idx < total-1) startAutoNext(autoSec());
 }
 function renderQuizBar(){ /* 考试中预留：答题卡入口在最后一题 */ }
@@ -1188,11 +1279,17 @@ function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').rep
 function startTick(){
   stopTick();
   tick = setInterval(function(){
-    if(!Q || Q.mode!=='exam'){ stopTick(); return; }
-    Q.left = Q.dur - Math.round((Date.now()-Q.t0)/1000);
+    if(!Q){ stopTick(); return; }
     var el = $('#timer');
-    if(el){ el.textContent = fmt(Q.left); el.classList.toggle('warn', Q.left < 300); }
-    if(Q.left <= 0){ stopTick(); toast('时间到，自动交卷'); submitExam(); }
+    if(Q.mode === 'exam'){
+      Q.left = Q.dur - Math.round((Date.now()-Q.t0)/1000);
+      if(el){ el.textContent = fmt(Q.left); el.classList.toggle('warn', Q.left < 300); }
+      if(Q.left <= 0){ stopTick(); toast('时间到，自动交卷'); submitExam(); }
+    }else if(Q.mode === 'practice'){
+      if(el) el.innerHTML = '<span class="tl">本题</span>' + fmt(qQElapsed());   // 练习/错题重做：本题用时（逐题归零）
+    }else{
+      stopTick();
+    }
   }, 1000);
 }
 function stopTick(){ if(tick){ clearInterval(tick); tick=null; } }
@@ -1242,6 +1339,7 @@ function submitExam(){
     if(isAns(a)) mark(id, ok);
   });
   var score = Math.round(right/total*100);
+  S.dur = (S.dur||0) + Math.max(0, used) * 1000;          // 考试用时计入累计学时
   S.lastExam = {date:today(), n:total, right:right, score:score, used:used, dm:dm};
   S.practice = null; S.exam = null; save();
   viewResult(score, right, total, used, dm);
@@ -1303,13 +1401,14 @@ function renderReview(){
                 + '<button class="btn" id="btnNext">'+(idx===total-1?'完成':'下一题')+'</button>';
   document.getElementById('app').appendChild(bar);
   var old = document.querySelectorAll('.bottombar'); if(old.length>1) old[0].remove();
-  $('#btnPrev').onclick = function(){ if(Q.i>0){ Q.i--; renderReview(); } };
+  $('#btnPrev').onclick = function(){ if(Q.i>0){ flushQuestion(); Q.i--; renderReview(); } };
   $('#btnNext').onclick = function(){ if(idx===total-1) go('home'); else { Q.i++; renderReview(); } };
 }
 function finishPractice(){
   var wrongs = Q.ids.filter(function(id,i){ return isAns(Q.ans[i]) && !isRight(byId[id], Q.ans[i]); });
   var rightN = Q.ids.length - (Q.ids.length - Object.keys(Q.ans).length) - wrongs.length;
   var total = Object.keys(Q.ans).length;
+  flushSession();
   S.practice = null; save();
   inQuiz(true); setNav(null);
   header('本轮完成','', '<button class="btn sm ghost" id="btnHome">返回首页</button>');
@@ -1510,6 +1609,8 @@ function viewMe(){
         + kv('答对 / 答错', st.right+' / '+st.wrong)
         + kv('收藏题目', S.fav.length+' 题')
         + kv('连续打卡', streak()+' 天')
+        + kv('累计学时', durText())
+        + kv('平均每题用时', avgQText())
         + '</div></div>';
 
   // 最近7天
@@ -1545,7 +1646,7 @@ function viewMe(){
      + '<div class="row" style="gap:8px"><button class="btn sm ghost" id="btnPreviewOk">答对</button><button class="btn sm ghost" id="btnPreviewBad">答错</button></div></div>'
      + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">目标达成庆祝</div><div class="xs dim">达标时 3.5 秒胜利号角 + 全屏撒花（3.6 秒）</div></div>'
      + '<button class="btn sm ghost" id="btnCeleb">预演</button></div>'
-     + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">主题配色</div><div class="xs dim">'+THEMES.length+' 套 · 基础 3 套 + 商务 5 套 · 点按选择</div></div>'
+     + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">主题配色</div><div class="xs dim">'+THEMES.length+' 套 · '+themeGroups()+' · 点按选择</div></div>'
      + '<button class="btn sm '+(theme()==='dark'?'ghost':'')+'" id="btnTheme">'+themeLabel()+'</button></div>'
      + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">打卡提醒</div><div class="xs dim" id="remDesc">'+remDesc()+'</div></div>'
      + '<div class="row" style="gap:8px"><button class="btn sm ghost" id="btnRemTest">试一条</button>'
@@ -1619,6 +1720,7 @@ function kv(k,v){ return '<div class="kv"><span class="muted">'+k+'</span><span 
 
 /* ---------- 路由 ---------- */
 function go(tab){
+  flushSession();                          // 离开答题会话先结算学时，再换页
   stopTick();
   clearAutoNext();
   document.querySelectorAll('.bottombar').forEach(function(b){ b.remove(); });
@@ -1640,8 +1742,14 @@ var THEMES = [
   {k:'graphite',n:'石墨灰',   meta:'#141518', p:['#141518','#202329','#B7C1D0'], g:'商务'},
   {k:'emerald', n:'墨绿',     meta:'#0A1A16', p:['#0A1A16','#142D26','#CBB173'], g:'商务'},
   {k:'wine',    n:'勃艮第',   meta:'#170D12', p:['#170D12','#2A1822','#C9A24E'], g:'商务'},
-  {k:'ivory',   n:'象牙白',   meta:'#F7F3EB', p:['#F7F3EB','#FFFFFF','#9A7434'], g:'商务'}
+  {k:'ivory',   n:'象牙白',   meta:'#F7F3EB', p:['#F7F3EB','#FFFFFF','#9A7434'], g:'商务'},
+  {k:'cream',   n:'奶油玻璃', meta:'#EEF1F4', p:['#EEF1F4','#FFFFFF','#B6DC3F'], g:'运营'}
 ];
+function themeGroups(){
+  var m = {}, order = [];
+  THEMES.forEach(function(t){ if(m[t.g] === undefined){ m[t.g] = 0; order.push(t.g); } m[t.g]++; });
+  return order.map(function(k){ return k + ' ' + m[k]; }).join(' + ');
+}
 function themeKeys(){ return THEMES.map(function(t){ return t.k; }); }
 function theme(){
   var t = S.cfg.theme;
@@ -1689,7 +1797,8 @@ function themeSheet(){
        + '<span class="tnm">'+x.n+'</span></button>';
   });
   h += '</div><div class="xs dim" style="text-align:center;margin-top:14px;line-height:1.7">'
-     + '商务系列：典雅深蓝 · 石墨灰 · 墨绿 · 勃艮第（深色）／象牙白（浅色）<br>金、银、铜做点缀，正文用低饱和底色，长时间刷题不刺眼</div>'
+     + '商务系列：典雅深蓝 · 石墨灰 · 墨绿 · 勃艮第（深色）／象牙白（浅色）<br>金、银、铜做点缀，正文用低饱和底色，长时间刷题不刺眼<br>'
+     + '运营系列：奶油玻璃（浅色）—— 后台看板风：乳白细边框白卡 + 黑色胶囊按钮 + 荧光黄绿点缀 + 绿橙柔和渐变</div>'
      + '<button class="btn ghost" id="btnThClose" style="margin-top:12px">关闭</button></div>';
   wrap.innerHTML = h;
   document.body.appendChild(wrap);
@@ -1750,10 +1859,19 @@ document.addEventListener('click', function(e){
   var el = e.target.closest('[data-go]');
   if(el){ go(el.getAttribute('data-go')); }
 });
+// 切到后台就停表：挂机的时间不计入学时，回来继续从原数往下走
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden){
+    flushSession();
+    if(Q && Q.mode==='practice') stopTick();
+  }else if(Q && Q.mode==='practice'){
+    startTick();
+  }
+});
 // 安卓返回键：交给原生处理（window.AppBridge）
 window.AppBack = function(){
   if(document.querySelector('.sheet-wrap')){ document.querySelector('.sheet-wrap').remove(); return true; }
-  if(Q){ Q = null; stopTick(); go('home'); return true; }
+  if(Q){ flushSession(); Q = null; stopTick(); go('home'); return true; }
   if(cur==='log'){ go('me'); return true; }
   if(cur!=='home'){ go('home'); return true; }
   return false;
@@ -1763,3 +1881,6 @@ window.__pmpStartIds = function(ids){ startPractice(null, ids); };
 applyCfg();
 go('home');
 })();
+
+
+

@@ -2,6 +2,7 @@
   --bg:#0B1120; --bg2:#111A2E; --card:#151F35; --card2:#1B2740;
   --line:rgba(255,255,255,.08); --txt:#E8EEF9; --txt2:#93A4C3; --txt3:#5F7291;
   --acc:#5B8DFF; --acc2:#7C6CFF; --ok:#2FD48B; --bad:#FF5D6C; --warn:#FFB43A;
+  --heroTrack:rgba(255,255,255,.22); --heroFill:#FFFFFF;
   --r:18px; --fs:16px;
 }
 body.light{
@@ -69,6 +70,8 @@ h3{margin:0 0 2px;font-size:15px}
 .hero .lab{font-size:12px;opacity:.85}
 
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stats.st4{grid-template-columns:repeat(2,1fr)}          /* 统计卡：2 列，数字看得清 */
+.stat.wide{grid-column:1/-1}                            /* 平均每题用时：独占一行，醒目 */
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
 .stat .v{font-size:20px;font-weight:800}
 .stat .k{font-size:11px;color:var(--txt2);margin-top:2px}
@@ -140,6 +143,8 @@ h3{margin:0 0 2px;font-size:15px}
 .progress{flex:1;height:6px;background:var(--card2);border-radius:99px;overflow:hidden}
 .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:99px;transition:width .25s}
 .timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:14px;padding:5px 11px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.timer.live{font-size:13px;color:var(--txt2);background:var(--card2);border-color:transparent}   /* 练习读秒：本题用时、低调不抢题干 */
+.timer.live .tl{font-size:10px;opacity:.6;margin-right:5px;font-weight:600}   /* 「本题」小字标签 */
 .timer.warn{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
 
 .qtext{font-size:17px;line-height:1.62;font-weight:600;margin:6px 0 16px}
@@ -262,7 +267,51 @@ body.wine .hero{background:linear-gradient(135deg,#2A0F17 0%,#4C1B29 55%,#190A10
 body.wine .hero:after{background:radial-gradient(circle,rgba(201,162,88,.30),rgba(201,162,88,0) 70%);width:260px;height:260px;right:-80px;top:-100px}
 body.wine .vtag{background:rgba(201,162,88,.14)}
 
+/* 6. 奶油玻璃（运营风）：蓝紫粉渐变底 + 玻璃白卡 + 黑胶囊 + 荧光黄绿点缀 + 绿/橙渐变数据卡（对齐参考图） */
+body.cream{
+  --bg:#EDF1F7; --bg2:#F7F9FC; --card:#FFFFFF; --card2:#EDF1F4;
+  --line:rgba(15,23,34,.09); --txt:#0D1117; --txt2:#5A6572; --txt3:#8B95A4;
+  --acc:#111418; --acc2:#C8E85B; --ok:#2E9E62; --bad:#E2643F; --warn:#DFA02A;
+  --onacc:#FFFFFF; --r:22px;
+  --heroTrack:rgba(13,17,23,.13); --heroFill:#131A20;
+  background:
+    radial-gradient(760px 460px at 6% -8%, rgba(150,181,255,.55), rgba(150,181,255,0) 62%),
+    radial-gradient(680px 420px at 100% 2%, rgba(255,190,212,.52), rgba(255,190,212,0) 64%),
+    radial-gradient(560px 360px at 52% 106%, rgba(200,232,120,.42), rgba(200,232,120,0) 62%),
+    linear-gradient(180deg,#EFF3FA 0%,#F4F1F8 45%,#FBF1F1 100%);
+  background-attachment:fixed;
+}
+body.cream .card.hero{background:linear-gradient(135deg,#CFE7A4 0%,#EFE9B8 42%,#F9C7A3 100%);color:#111A16;border:1px solid rgba(255,255,255,.62);box-shadow:0 16px 34px rgba(96,124,52,.18),inset 0 1px 0 rgba(255,255,255,.7)}
+body.cream .card.hero:after{background:radial-gradient(circle,rgba(200,232,91,.72),rgba(200,232,91,0) 70%);width:250px;height:250px;right:-72px;top:-92px}
+body.cream .card.hero .lab{opacity:.72}
+body.cream .card.hero .big span{opacity:.72}
+body.cream header{background:linear-gradient(180deg,rgba(239,243,250,.92),rgba(239,243,250,0))}
+body.cream nav{background:rgba(255,255,255,.80);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border-top:1px solid rgba(255,255,255,.9)}
+body.cream .toast{background:rgba(17,20,24,.94)}
+body.cream .card{background:rgba(255,255,255,.76);backdrop-filter:blur(16px) saturate(125%);-webkit-backdrop-filter:blur(16px) saturate(125%);border-color:rgba(255,255,255,.72);box-shadow:0 10px 26px rgba(60,78,112,.09)}
+body.cream .stats .stat{background:rgba(255,255,255,.74);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-color:rgba(255,255,255,.78);box-shadow:0 6px 16px rgba(60,78,112,.07)}
+body.cream .stats .stat:nth-child(1){background:linear-gradient(135deg,#D6ECAE 0%,#F7F8D9 100%);border-color:rgba(150,180,40,.22)}
+body.cream .stats .stat:nth-child(3){background:linear-gradient(135deg,#FBD6BA 0%,#FFF4E6 100%);border-color:rgba(226,100,63,.18)}
+body.cream .btn{background:#111418;color:#FFFFFF;box-shadow:0 7px 18px rgba(17,24,32,.20)}
+body.cream .btn.ghost{background:rgba(255,255,255,.86);border:1px solid rgba(15,23,34,.12);color:#1B232C;box-shadow:none}
+body.cream .btn.danger{background:linear-gradient(135deg,#E2643F,#C04526)}
+body.cream .seg{background:rgba(255,255,255,.6)}
+body.cream .seg button.on{background:#FFFFFF;box-shadow:0 1px 6px rgba(15,23,34,.12)}
+body.cream .opt{background:rgba(255,255,255,.8)}
+body.cream .opt.ok{background:color-mix(in srgb,var(--ok) 14%,#fff)}
+body.cream .opt.bad{background:color-mix(in srgb,var(--bad) 12%,#fff)}
+body.cream .opt.sel{background:color-mix(in srgb,var(--acc) 7%,#fff)}
+body.cream .explain{background:linear-gradient(180deg,rgba(251,253,247,.96),rgba(255,255,255,.96))}
+body.cream .chip.acc{background:rgba(200,232,91,.32);border-color:rgba(150,180,40,.45);color:#3F5200}
+body.cream .tsw{background:rgba(255,255,255,.7)}
+body.cream .tsw.on{border-color:#111418;box-shadow:0 0 0 3px rgba(200,232,91,.5)}
+body.cream .vtag{background:rgba(200,232,91,.55)}
+body.cream .card.resume{border-color:rgba(150,180,40,.3);background:linear-gradient(135deg,rgba(226,242,196,.92) 0%,rgba(255,255,255,.9) 70%);box-shadow:0 10px 24px rgba(96,124,52,.12)}
+body.cream .resume-ic{color:#111418;background:linear-gradient(135deg,#DCEFC0,#C8E85B)}
+
 /* 首页顶部「继续上次练习」卡：贴顶、带进度、主色描边 */
 .card.resume{border-color:color-mix(in srgb,var(--acc) 45%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 16%,var(--card)) 0%,var(--card) 70%);box-shadow:0 8px 22px rgba(0,0,0,.16)}
 .resume-row{display:flex;align-items:center;gap:12px}
 .resume-ic{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--onacc);background:linear-gradient(135deg,var(--acc),var(--acc2))}
+
+

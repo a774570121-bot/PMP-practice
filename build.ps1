@@ -17,8 +17,8 @@ $SRC  = Join-Path $W 'src'
 $OUT  = Join-Path $W 'build'
 $DATA = Join-Path $PROJ 'app\src\main\assets\www\data'
 
-$VER   = '5.7'      # versionName（次版本 0-9，满 9 进主版本）
-$VCODE = 48         # versionCode，连续递增
+$VER   = '6.0'      # versionName（次版本 0-9，满 9 进主版本）
+$VCODE = 51         # versionCode，连续递增
 
 $GENB = Join-Path $PROJ 'gen_bank.js'
 if (-not (Test-Path $GENB)) { $GENB = Join-Path $W 'gen_bank.js' }
@@ -101,3 +101,5 @@ $dst = Join-Path $PROJ "dist\PMP-v$VER.apk"
 Copy-Item (Join-Path $OUT "PMP-v$VER.apk") $dst -Force
 $apk = Get-Item -LiteralPath $dst
 Write-Host ("完成 → dist\{0}  {1:N0} KB" -f $apk.Name, ($apk.Length / 1024)) -ForegroundColor Green
+
+
