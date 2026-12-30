@@ -309,6 +309,79 @@ body.cream .vtag{background:rgba(200,232,91,.55)}
 body.cream .card.resume{border-color:rgba(150,180,40,.3);background:linear-gradient(135deg,rgba(226,242,196,.92) 0%,rgba(255,255,255,.9) 70%);box-shadow:0 10px 24px rgba(96,124,52,.12)}
 body.cream .resume-ic{color:#111418;background:linear-gradient(135deg,#DCEFC0,#C8E85B)}
 
+/* 7. 冷兔新年（节庆风）：晴空蓝底 + 雪地白边 + 灯笼橘红 + 金元宝 + 粉紫气泡 + 橙砖底栏
+   取色对齐「冷兔新年」主题包截图：天蓝 #D6E8F8、桃粉 #F8C3D6、灯笼橘 #E8552F、元宝金 #F5B93C、砖墙橙 #E8883F */
+body.rabbit{
+  --bg:#DCEBF8; --bg2:#EFF7FE; --card:#FFFFFF; --card2:#E6F1FB;
+  --line:rgba(72,110,160,.14); --txt:#22314A; --txt2:#5E7390; --txt3:#95A8C0;
+  --acc:#E8552F; --acc2:#F5B93C; --ok:#2FA36B; --bad:#E05548; --warn:#E2961A;
+  --onacc:#FFFFFF; --r:22px;
+  --heroTrack:rgba(43,35,80,.16); --heroFill:#E8552F;
+  background:
+    radial-gradient(300px 190px at 78% 7%, rgba(245,185,60,.34), rgba(245,185,60,0) 62%),
+    radial-gradient(240px 150px at 18% 16%, rgba(248,166,196,.32), rgba(248,166,196,0) 64%),
+    radial-gradient(720px 320px at 50% 104%, rgba(255,255,255,.97), rgba(255,255,255,0) 72%),
+    radial-gradient(340px 170px at 12% 74%, rgba(255,255,255,.6), rgba(255,255,255,0) 70%),
+    linear-gradient(180deg,#D6E8F8 0%,#E4F1FB 44%,#F6FAFF 100%);
+  background-attachment:fixed;
+}
+/* 雪点 + 桃瓣 + 金色爆竹屑：纯 CSS 平铺，不额外带图片 */
+body.rabbit #app::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:
+    radial-gradient(circle at 18% 22%, #FFFFFF 0 2.6px, rgba(255,255,255,0) 2.9px),
+    radial-gradient(circle at 72% 13%, #FFFFFF 0 2px, rgba(255,255,255,0) 2.3px),
+    radial-gradient(circle at 86% 63%, #FFFFFF 0 2.4px, rgba(255,255,255,0) 2.7px),
+    radial-gradient(circle at 32% 77%, #FFFFFF 0 2px, rgba(255,255,255,0) 2.3px),
+    radial-gradient(ellipse 9px 4.6px at 58% 39%, #F8C3D6 0 62%, rgba(248,195,214,0) 66%),
+    radial-gradient(ellipse 8px 4.2px at 11% 57%, #F6B8CF 0 62%, rgba(246,184,207,0) 66%),
+    radial-gradient(circle at 66% 87%, #F5B93C 0 2.8px, rgba(245,185,60,0) 3.1px);
+  background-size:150px 150px,190px 190px,170px 170px,210px 210px,240px 240px,220px 220px,260px 260px;
+  background-repeat:repeat;
+  opacity:.9;
+}
+body.rabbit .card.hero{background:linear-gradient(135deg,#FFE3F1 0%,#F4D9F4 46%,#DBDCF9 100%);color:#2B2350;border:1px solid rgba(255,255,255,.86);box-shadow:0 16px 34px rgba(120,110,190,.16),inset 0 1px 0 rgba(255,255,255,.86)}
+body.rabbit .card.hero:after{background:radial-gradient(circle,rgba(245,185,60,.45),rgba(245,185,60,0) 70%);width:250px;height:250px;right:-72px;top:-92px}
+body.rabbit .card.hero .lab{opacity:.72}
+body.rabbit .card.hero .big span{opacity:.72}
+/* 顶部雪堆边：贴住标题栏下沿，做出参考图里压着雪的白云边 */
+body.rabbit header{background:linear-gradient(180deg,rgba(214,232,248,.97),rgba(214,232,248,.62) 68%,rgba(214,232,248,0))}
+body.rabbit header:after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:16px;pointer-events:none;
+  background:radial-gradient(circle 10px at 10px 6px,#FFFFFF 96%,rgba(255,255,255,0) 100%) repeat-x;
+  background-size:20px 16px;opacity:.82}
+/* 底部导航：橙砖墙（横缝 + 竖缝 + 渐变），对应参考图底栏 */
+body.rabbit nav{
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.14) 0 1px, rgba(255,255,255,0) 1px 34px),
+    repeating-linear-gradient(180deg, rgba(255,255,255,.18) 0 1px, rgba(255,255,255,0) 1px 13px),
+    linear-gradient(180deg,#F7B47C 0%,#E8883F 100%);
+  border-top:none; box-shadow:0 -8px 22px rgba(190,105,45,.22);
+}
+body.rabbit nav a{color:rgba(255,255,255,.84)}
+body.rabbit nav a.on{color:#FFFFFF}
+body.rabbit nav a.on .ic{background:rgba(255,255,255,.3)}
+body.rabbit .toast{background:rgba(43,35,80,.94)}
+body.rabbit .card{background:rgba(255,255,255,.86);backdrop-filter:blur(14px) saturate(120%);-webkit-backdrop-filter:blur(14px) saturate(120%);border-color:rgba(255,255,255,.9);box-shadow:0 10px 26px rgba(90,130,180,.10)}
+body.rabbit .stats .stat{background:rgba(255,255,255,.88);border-color:rgba(255,255,255,.95);box-shadow:0 6px 16px rgba(90,130,180,.08)}
+body.rabbit .stats .stat:nth-child(1){background:linear-gradient(135deg,#FFD8C4 0%,#FFF3E8 100%);border-color:rgba(232,85,47,.18)}
+body.rabbit .stats .stat:nth-child(3){background:linear-gradient(135deg,#FFE7B0 0%,#FFF8DF 100%);border-color:rgba(245,185,60,.28)}
+body.rabbit .btn{background:linear-gradient(135deg,#F2603C,#E04525);color:#FFFFFF;box-shadow:0 8px 20px rgba(214,74,40,.26)}
+body.rabbit .btn.ghost{background:rgba(255,255,255,.9);border:1px solid rgba(72,110,160,.16);color:#2B3A55;box-shadow:none}
+body.rabbit .btn.danger{background:linear-gradient(135deg,#E05548,#BE3427)}
+body.rabbit .seg{background:rgba(255,255,255,.66)}
+body.rabbit .seg button.on{background:#FFFFFF;color:#E8552F;box-shadow:0 1px 6px rgba(72,110,160,.14)}
+body.rabbit .opt{background:rgba(255,255,255,.9)}
+body.rabbit .opt.ok{background:color-mix(in srgb,var(--ok) 14%,#fff)}
+body.rabbit .opt.bad{background:color-mix(in srgb,var(--bad) 13%,#fff)}
+body.rabbit .opt.sel{background:color-mix(in srgb,var(--acc) 9%,#fff)}
+body.rabbit .explain{background:linear-gradient(180deg,#FDF7FB,#FFFFFF)}
+body.rabbit .chip.acc{background:rgba(245,185,60,.34);border-color:rgba(245,185,60,.6);color:#7A4E00}
+body.rabbit .tsw{background:rgba(255,255,255,.8)}
+body.rabbit .tsw.on{border-color:#E8552F;box-shadow:0 0 0 3px rgba(245,185,60,.45)}
+body.rabbit .vtag{background:rgba(245,185,60,.5)}
+body.rabbit .card.resume{border-color:rgba(232,85,47,.24);background:linear-gradient(135deg,rgba(255,224,238,.94) 0%,rgba(255,255,255,.92) 68%);box-shadow:0 10px 24px rgba(150,110,180,.14)}
+body.rabbit .resume-ic{color:#FFFFFF;background:linear-gradient(135deg,#F2603C,#F5B93C)}
+
 /* 首页顶部「继续上次练习」卡：贴顶、带进度、主色描边 */
 .card.resume{border-color:color-mix(in srgb,var(--acc) 45%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 16%,var(--card)) 0%,var(--card) 70%);box-shadow:0 8px 22px rgba(0,0,0,.16)}
 .resume-row{display:flex;align-items:center;gap:12px}
