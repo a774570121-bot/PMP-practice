@@ -14,8 +14,16 @@ BANK.forEach(function(q){ byId[q.id] = q; });
 
 /* ---------- 中文译文（bank_zh） ---------- */
 /* ---------- 版本更新记录（每次升版在最前面加一条，n 为要点数组） ---------- */
-var APP_VER = '6.6';
+var APP_VER = '6.7';
 var VERSIONS = [
+  {v:'6.7', d:'2027-01-02', t:'「视频提取」扩成 5 套真实录音音效', n:[
+    '上一版只从视频里挑了 1 组（叮咚 + 答题错误），这次把整支视频 16.9 秒里 20 多个音效逐帧（0.5 秒精度）按屏幕标签对齐，重新切了 10 段出来',
+    '音效风格从 7 套变 11 套：前 5 套都是视频里的真实录音——叮咚 / 提示正确 / 任务完成 / 捡金币 / 警报，每套都有独立的答对音和答错音',
+    '所有切片统一 loudnorm 到 -18 LUFS、峰值 -1.5dB，并在首尾加 15/50 毫秒淡入淡出，连着答十几题也不会忽大忽小、不会爆音',
+    '第 1 套「视频·叮咚」保持原样（就是你上次确认有声音的那组），升级后默认还是它，不会突然换成别的声',
+    '设置里点「音效风格」可在 11 套之间循环，点「答对 / 答错」当场试听比对；随机模式也覆盖到 11 套',
+    '版本：versionCode 58 / versionName 6.7'
+  ]},
   {v:'6.6', d:'2027-01-02', t:'修「视频提取」音效没声音（改用 audio 标签播放）', n:[
     '根因：页面跑在 file:///android_asset 下，WebView 默认不允许 file:// 页面发 XHR，v6.5 用 XHR 读 mp3 被直接拒掉，解码从未成功，所以试听一点声都没有',
     '改成 <audio> 标签播放：媒体加载走资源通道，不受 file:// 同源限制；启动仍预加载两段 mp3',
@@ -685,8 +693,17 @@ function playSfxFile(src, kind){
 
 /* 设计约束：振幅 0.16–0.30，时长 0.85–1.0 秒，3–6 个音的短乐句，答对上行/明亮、答错下行/失谐 */
 var PACKS = [
-  /* 0 视频提取：从音效视频里按屏幕标签对齐切出来的真实提示音（对「成功胜利提示音-叮咚」0.94s / 错「答题错误」0.52s） */
-  { n:'视频提取', file:{ ok:'sfx/ok.mp3', bad:'sfx/bad.mp3' } },
+  /* 前 5 套都是从那支音效视频里切出来的真实录音，按屏幕标签逐段定位，响度统一到 -18 LUFS */
+  /* 0 视频·叮咚：对「成功胜利提示音-叮咚」0.94s / 错「答题错误」0.52s */
+  { n:'视频·叮咚', file:{ ok:'sfx/ok.mp3', bad:'sfx/bad.mp3' } },
+  /* 1 视频·提示正确：对「提示正确声」0.94s / 错「啊哦音效」0.45s */
+  { n:'视频·提示正确', file:{ ok:'sfx/s2_ok.mp3', bad:'sfx/s2_bad.mp3' } },
+  /* 2 视频·任务完成：对「任务完成」0.58s / 错「颤抖」0.90s */
+  { n:'视频·任务完成', file:{ ok:'sfx/s3_ok.mp3', bad:'sfx/s3_bad.mp3' } },
+  /* 3 视频·捡金币：对「超级玛丽捡起金币」0.60s / 错「我的世界掉血」0.40s */
+  { n:'视频·捡金币', file:{ ok:'sfx/s4_ok.mp3', bad:'sfx/s4_bad.mp3' } },
+  /* 4 视频·警报：对「正确回答问题」0.48s / 错「斗地主警报声」0.42s */
+  { n:'视频·警报', file:{ ok:'sfx/s5_ok.mp3', bad:'sfx/s5_bad.mp3' } },
 
   /* 1 经典：连续上行琶音（原有） */
   { n:'经典', ok:function(c){
@@ -1745,7 +1762,7 @@ function viewMe(){
   h += '<div class="sec-title"><span>设置</span></div><div class="card pad0">'
      + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">题目语言</div><div class="xs dim">已译 '+zhStat().tr+' / '+zhStat().en+' 道英文题</div></div>'
      + '<button class="btn sm '+(langMode()==='zh'?'':'ghost')+'" id="btnLangSet">'+langLabel()+'</button></div>'
-     + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">答题音效</div><div class="xs dim">答对/答错的提示音与动画，共 '+PACKS.length+' 套风格可选（第 1 套为视频提取的真实提示音）</div></div>'
+     + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">答题音效</div><div class="xs dim">答对/答错的提示音与动画，共 '+PACKS.length+' 套可选：5 套视频提取的真实录音 + 6 套合成音</div></div>'
      + '<button class="btn sm '+(soundOn()?'':'ghost')+'" id="btnSound">'+(soundOn()?'已开启':'已关闭')+'</button></div>'
      + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">音效音量</div><div class="xs dim">当前「'+volLabel()+'」· 点按试听</div></div>'
      + '<button class="btn sm '+(soundVol()>=1.7?'':'ghost')+'" id="btnVol">'+volLabel()+'</button></div>'
