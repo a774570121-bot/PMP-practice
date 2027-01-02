@@ -14,8 +14,15 @@ BANK.forEach(function(q){ byId[q.id] = q; });
 
 /* ---------- 中文译文（bank_zh） ---------- */
 /* ---------- 版本更新记录（每次升版在最前面加一条，n 为要点数组） ---------- */
-var APP_VER = '6.3';
+var APP_VER = '6.4';
 var VERSIONS = [
+  {v:'6.4', d:'2027-01-02', t:'练习页新增每日任务达成进度条', n:[
+    '练习页顶部加了一条「每日目标」细进度条：左「每日目标」标签、中间进度、右「47 / 20 题」，今天还要刷多少题一眼可见',
+    '进度取自同一份今日计数与「我的 → 每日目标」设置（默认 20 题），改目标后按新目标即时重算，不会出现两套口径',
+    '达成后整条填充转绿并显示「已达成」，不用只盯数字判断今天任务完成没',
+    '刻意做细一号的灰轨道，不抢题干与「本题」读秒的注意力，任何主题都用各自的强调色，不加额外装饰',
+    '版本：versionCode 55 / versionName 6.4'
+  ]},
   {v:'6.3', d:'2027-01-02', t:'练习页顶部显示今日刷题数', n:[
     '练习、错题重做、模拟考试的标题副行改成「346 / 2569 · 今日 47 题」，今天已经刷了多少，一进页面就能看到',
     '口径与首页「今日已完成」完全一致（同一份今日计数），两边数字永远对得上，不会出现两个今日数',
@@ -1176,6 +1183,16 @@ function renderQuiz(){
   }
   h += langBtn(q);
   h += '</div>';
+
+  /* 每日任务达成进度条：今日已刷 / 每日目标（沿用首页同一份今日计数与 S.cfg.goal），达成后整条转绿并标「已达成」 */
+  var goalToday = Math.max(1, S.cfg.goal || 20);
+  var goalPct = Math.min(100, Math.round(dnToday / goalToday * 100));
+  var goalDone = dnToday >= goalToday;
+  h += '<div class="goalbar' + (goalDone ? ' done' : '') + '">'
+     + '<span class="gl">每日目标</span>'
+     + '<div class="gp"><i style="width:' + goalPct + '%"></i></div>'
+     + '<span class="gt">' + dnToday + ' / ' + goalToday + (goalDone ? ' · 已达成' : ' 题') + '</span>'
+     + '</div>';
 
   h += '<div class="chips" style="margin-bottom:12px">'
      + '<span class="chip acc">'+DM[q.d].n+'</span>'

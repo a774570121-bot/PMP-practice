@@ -142,6 +142,14 @@ h3{margin:0 0 2px;font-size:15px}
 .quizbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .progress{flex:1;height:6px;background:var(--card2);border-radius:99px;overflow:hidden}
 .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:99px;transition:width .25s}
+/* 练习页「每日目标」达成进度条：细一号、灰轨道，达成后填充转绿，不抢题干与读秒 */
+.goalbar{display:flex;align-items:center;gap:8px;margin:-4px 0 14px}
+.goalbar .gl{font-size:11px;color:var(--txt3);flex:none;letter-spacing:.02em}
+.goalbar .gp{flex:1;height:4px;background:var(--card2);border-radius:99px;overflow:hidden}
+.goalbar .gp i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .25s}
+.goalbar .gt{font-size:11px;color:var(--txt2);flex:none;font-variant-numeric:tabular-nums}
+.goalbar.done .gp i{background:var(--ok)}
+.goalbar.done .gt{color:var(--ok);font-weight:600}
 .timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:14px;padding:5px 11px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
 .timer.live{font-size:13px;color:var(--txt2);background:var(--card2);border-color:transparent}   /* 练习读秒：本题用时、低调不抢题干 */
 .timer.live .tl{font-size:10px;opacity:.6;margin-right:5px;font-weight:600}   /* 「本题」小字标签 */
