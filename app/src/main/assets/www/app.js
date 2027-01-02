@@ -14,8 +14,14 @@ BANK.forEach(function(q){ byId[q.id] = q; });
 
 /* ---------- 中文译文（bank_zh） ---------- */
 /* ---------- 版本更新记录（每次升版在最前面加一条，n 为要点数组） ---------- */
-var APP_VER = '6.2';
+var APP_VER = '6.3';
 var VERSIONS = [
+  {v:'6.3', d:'2027-01-02', t:'练习页顶部显示今日刷题数', n:[
+    '练习、错题重做、模拟考试的标题副行改成「346 / 2569 · 今日 47 题」，今天已经刷了多少，一进页面就能看到',
+    '口径与首页「今日已完成」完全一致（同一份今日计数），两边数字永远对得上，不会出现两个今日数',
+    '答完一题判分即刷新，数字立刻 +1，不用退回首页确认进度',
+    '版本：versionCode 54 / versionName 6.3'
+  ]},
   {v:'6.2', d:'2026-12-30', t:'冷兔新年主题收边：顶部标题栏与底部导航改成干净样式', n:[
     '顶部标题栏去掉那排白色雪堆波浪，改成天空色到透明的柔和渐隐，滚动时不再出现一层密麻的圆点线',
     '底部导航去掉整条橙砖墙，改成白色毛玻璃 + 橘红选中项，与卡片同一套质感，不再有一条突兀的黄橙色横条',
@@ -1154,8 +1160,10 @@ function renderQuiz(){
   var chosenIn = function(i){ return multi ? (cur || []).indexOf(i) > -1 : cur === i; };
   var rightIn = function(i){ return multi ? q.a.indexOf(i) > -1 : i === q.a; };
 
+  /* 今日刷题数：与首页「今日已完成」同一口径（S.days[今天].n），练习/考试页顶部随时能看到 */
+  var dkToday = today(), dnToday = (S.days[dkToday] && S.days[dkToday].n) || 0;
   header(Q.mode==='exam' ? '模拟考试' : (Q.mode==='practice'?'练习' : '错题重做'),
-         (idx+1)+' / '+total, '<button class="btn sm ghost" id="btnQuit">退出</button>');
+         (idx+1)+' / '+total+'  ·  今日 '+dnToday+' 题', '<button class="btn sm ghost" id="btnQuit">退出</button>');
 
   var h = '<div class="quizbar">';
   if(Q.mode==='exam'){
