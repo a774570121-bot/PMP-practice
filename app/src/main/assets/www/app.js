@@ -14,8 +14,15 @@ BANK.forEach(function(q){ byId[q.id] = q; });
 
 /* ---------- 中文译文（bank_zh） ---------- */
 /* ---------- 版本更新记录（每次升版在最前面加一条，n 为要点数组） ---------- */
-var APP_VER = '6.4';
+var APP_VER = '6.5';
 var VERSIONS = [
+  {v:'6.5', d:'2027-01-02', t:'新增「视频提取」音效包：真实录音提示音', n:[
+    '从音效视频里按屏幕标签逐帧对齐，切出两段真实提示音：答对用「成功胜利提示音-叮咚」（0.94 秒），答错用「答题错误」（0.52 秒）',
+    '两段都做了响度归一（-17 LUFS）与首尾 20/40 毫秒淡入淡出，峰值对齐后不会一个炸耳、一个发闷',
+    'mp3 直接随包打在 assets/www/sfx 里，用同一个 AudioContext 解码、共用音量档与压缩器，不额外申请权限，离线可用',
+    '音效风格从 6 套变 7 套，第 1 套就是「视频提取」；设置里能循环切换，也能点「答对 / 答错」直接试听',
+    '版本：versionCode 56 / versionName 6.5'
+  ]},
   {v:'6.4', d:'2027-01-02', t:'练习页新增每日任务达成进度条', n:[
     '练习页顶部加了一条「每日目标」细进度条：左「每日目标」标签、中间进度、右「47 / 20 题」，今天还要刷多少题一眼可见',
     '进度取自同一份今日计数与「我的 → 每日目标」设置（默认 20 题），改目标后按新目标即时重算，不会出现两套口径',
@@ -616,8 +623,46 @@ function maybeCelebrate(delay, force){
   }, delay || 0);
 }
 
+/* 视频提取的真实音效：mp3 打包在 assets/www/sfx/ 下，用同一个 AudioContext 解码播放，走同一套音量档与压缩器 */
+var SFXBUF = {};
+function sfxFileSrcs(){
+  var list = [];
+  PACKS.forEach(function(p){ if(p.file){ list.push(p.file.ok); list.push(p.file.bad); } });
+  return list;
+}
+function preloadSfx(){
+  var c = audioCtx(); if(!c || !c.decodeAudioData) return;
+  sfxFileSrcs().forEach(function(src){
+    if(SFXBUF[src]) return;
+    SFXBUF[src] = 0;                                  // 占位，避免重复请求
+    try{
+      var x = new XMLHttpRequest();
+      x.open('GET', src, true); x.responseType = 'arraybuffer';
+      x.onload = function(){
+        if(!x.response || x.response.byteLength < 512){ delete SFXBUF[src]; return; }
+        try{ c.decodeAudioData(x.response, function(buf){ SFXBUF[src] = buf; }, function(){ delete SFXBUF[src]; }); }
+        catch(e){ delete SFXBUF[src]; }
+      };
+      x.onerror = function(){ delete SFXBUF[src]; };
+      x.send();
+    }catch(e){ delete SFXBUF[src]; }
+  });
+}
+function playSfxFile(src){
+  var c = audioCtx(); if(!c) return;
+  var b = SFXBUF[src];
+  if(!b || b === 0){ preloadSfx(); return; }          // 还没解码完：本此静默，解码好后下一题就正常
+  try{
+    var s = c.createBufferSource(); s.buffer = b;
+    s.connect(master(c)); s.start(0);                  // 与合成音共用音量档与压缩器，响度不会一个炸一个闷
+  }catch(e){}
+}
+
 /* 设计约束：振幅 0.16–0.30，时长 0.85–1.0 秒，3–6 个音的短乐句，答对上行/明亮、答错下行/失谐 */
 var PACKS = [
+  /* 0 视频提取：从音效视频里按屏幕标签对齐切出来的真实提示音（对「成功胜利提示音-叮咚」0.94s / 错「答题错误」0.52s） */
+  { n:'视频提取', file:{ ok:'sfx/ok.mp3', bad:'sfx/bad.mp3' } },
+
   /* 1 经典：连续上行琶音（原有） */
   { n:'经典', ok:function(c){
       beep(c, 523.25, 0.00, 0.30, 'triangle', 0.28);          // C5
@@ -734,13 +779,13 @@ function pickPack(){
   return i;
 }
 function sfx(kind){
-  var c = audioCtx(); if(!c) return;
   // 关键：随机只决定"用哪一套"，对/错仍由 kind 决定，二者不会混淆
   var p = PACKS[pickPack()];
-  if(kind === 'ok') p.ok(c); else p.bad(c);
-  try{
-    if(navigator.vibrate) navigator.vibrate(kind === 'ok' ? 45 : [0, 45, 60, 45]);
-  }catch(e){}
+  var vib = function(){ try{ if(navigator.vibrate) navigator.vibrate(kind === 'ok' ? 45 : [0, 45, 60, 45]); }catch(e){} };
+  if(p.file){ playSfxFile(kind === 'ok' ? p.file.ok : p.file.bad); vib(); return; }   // 文件型：播真实录音
+  var c = audioCtx(); if(!c) return;
+  if(kind === 'ok') p.ok(c); else p.bad(c);                                       // 合成型：WebAudio 实时合成
+  vib();
 }
 
 var KEY = 'pmp_app_v1';
@@ -1675,7 +1720,7 @@ function viewMe(){
   h += '<div class="sec-title"><span>设置</span></div><div class="card pad0">'
      + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">题目语言</div><div class="xs dim">已译 '+zhStat().tr+' / '+zhStat().en+' 道英文题</div></div>'
      + '<button class="btn sm '+(langMode()==='zh'?'':'ghost')+'" id="btnLangSet">'+langLabel()+'</button></div>'
-     + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">答题音效</div><div class="xs dim">答对/答错的提示音与动画，共 6 套风格可选</div></div>'
+     + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">答题音效</div><div class="xs dim">答对/答错的提示音与动画，共 '+PACKS.length+' 套风格可选（第 1 套为视频提取的真实提示音）</div></div>'
      + '<button class="btn sm '+(soundOn()?'':'ghost')+'" id="btnSound">'+(soundOn()?'已开启':'已关闭')+'</button></div>'
      + '<div class="item"><div class="grow"><div class="b" style="font-size:14px">音效音量</div><div class="xs dim">当前「'+volLabel()+'」· 点按试听</div></div>'
      + '<button class="btn sm '+(soundVol()>=1.7?'':'ghost')+'" id="btnVol">'+volLabel()+'</button></div>'
@@ -1922,6 +1967,7 @@ window.AppBack = function(){
 // 调试/自动化入口：按题目 id 直接开练（不影响正常使用）
 window.__pmpStartIds = function(ids){ startPractice(null, ids); };
 applyCfg();
+preloadSfx();          // 启动即预解码「视频提取」的音效，第一次答题就有声，不用等第二次
 go('home');
 })();
 
