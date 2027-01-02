@@ -14,8 +14,16 @@ BANK.forEach(function(q){ byId[q.id] = q; });
 
 /* ---------- 中文译文（bank_zh） ---------- */
 /* ---------- 版本更新记录（每次升版在最前面加一条，n 为要点数组） ---------- */
-var APP_VER = '6.5';
+var APP_VER = '6.6';
 var VERSIONS = [
+  {v:'6.6', d:'2027-01-02', t:'修「视频提取」音效没声音（改用 audio 标签播放）', n:[
+    '根因：页面跑在 file:///android_asset 下，WebView 默认不允许 file:// 页面发 XHR，v6.5 用 XHR 读 mp3 被直接拒掉，解码从未成功，所以试听一点声都没有',
+    '改成 <audio> 标签播放：媒体加载走资源通道，不受 file:// 同源限制；启动仍预加载两段 mp3',
+    '加了兜底：万一某台设备还是播不出来，自动退回第 1 套合成音，答对答错绝不会完全静音',
+    '音量档（小/中/大）同步映射到音频元素音量，听感与合成音对齐，不再一个炸一个闷',
+    'WebView 的 file 访问一并放开（允许 file:// 读同目录资源），离线 App 只加载自带 assets，没有远程内容',
+    '版本：versionCode 57 / versionName 6.6'
+  ]},
   {v:'6.5', d:'2027-01-02', t:'新增「视频提取」音效包：真实录音提示音', n:[
     '从音效视频里按屏幕标签逐帧对齐，切出两段真实提示音：答对用「成功胜利提示音-叮咚」（0.94 秒），答错用「答题错误」（0.52 秒）',
     '两段都做了响度归一（-17 LUFS）与首尾 20/40 毫秒淡入淡出，峰值对齐后不会一个炸耳、一个发闷',
@@ -623,39 +631,56 @@ function maybeCelebrate(delay, force){
   }, delay || 0);
 }
 
-/* 视频提取的真实音效：mp3 打包在 assets/www/sfx/ 下，用同一个 AudioContext 解码播放，走同一套音量档与压缩器 */
-var SFXBUF = {};
+/* 视频提取的真实音效：mp3 打包在 assets/www/sfx/ 下
+   页面是 file:///android_asset/www/index.html，WebView 默认拦 file:// 的 XHR，
+   所以不能用 XHR+decodeAudioData（v6.5 就是这样没声的），改用 <audio> 标签播放：
+   媒体加载走的是资源通道，不受这个同源限制。万一某台设备仍播不出来，自动退回合成音，绝不静音 */
+var SFXAUD = {};
 function sfxFileSrcs(){
   var list = [];
   PACKS.forEach(function(p){ if(p.file){ list.push(p.file.ok); list.push(p.file.bad); } });
   return list;
 }
-function preloadSfx(){
-  var c = audioCtx(); if(!c || !c.decodeAudioData) return;
-  sfxFileSrcs().forEach(function(src){
-    if(SFXBUF[src]) return;
-    SFXBUF[src] = 0;                                  // 占位，避免重复请求
-    try{
-      var x = new XMLHttpRequest();
-      x.open('GET', src, true); x.responseType = 'arraybuffer';
-      x.onload = function(){
-        if(!x.response || x.response.byteLength < 512){ delete SFXBUF[src]; return; }
-        try{ c.decodeAudioData(x.response, function(buf){ SFXBUF[src] = buf; }, function(){ delete SFXBUF[src]; }); }
-        catch(e){ delete SFXBUF[src]; }
-      };
-      x.onerror = function(){ delete SFXBUF[src]; };
-      x.send();
-    }catch(e){ delete SFXBUF[src]; }
-  });
-}
-function playSfxFile(src){
-  var c = audioCtx(); if(!c) return;
-  var b = SFXBUF[src];
-  if(!b || b === 0){ preloadSfx(); return; }          // 还没解码完：本此静默，解码好后下一题就正常
+function sfxAudioEl(src){
+  var a = SFXAUD[src];
+  if(a) return a;
   try{
-    var s = c.createBufferSource(); s.buffer = b;
-    s.connect(master(c)); s.start(0);                  // 与合成音共用音量档与压缩器，响度不会一个炸一个闷
-  }catch(e){}
+    a = new Audio();
+    a.preload = 'auto';
+    a.setAttribute('playsinline', '');
+    a.addEventListener('error', function(){ a.__bad = 1; });
+    a.src = src;
+    try{ a.load(); }catch(e){}
+  }catch(e){ return null; }
+  SFXAUD[src] = a;
+  return a;
+}
+function preloadSfx(){
+  if(!soundOn()) return;
+  sfxFileSrcs().forEach(function(src){ sfxAudioEl(src); });
+}
+/* 音量档（0.8 / 1.3 / 1.9）映射到 audio 元素的 0–1，对齐合成音的听感，不一个炸一个闷 */
+function fileVol(){
+  return Math.min(1, Math.max(0.2, soundVol() / 1.9));
+}
+/* 兜底：文件播不出来就用第 1 套合成音顶上，答对答错照样有反馈 */
+function sfxFallback(kind){
+  var c = audioCtx(); if(!c) return;
+  for(var i = 0; i < PACKS.length; i++){
+    var p = PACKS[i];
+    if(p && p.ok){ if(kind === 'ok') p.ok(c); else p.bad(c); return; }
+  }
+}
+function playSfxFile(src, kind){
+  if(!soundOn()) return;
+  var a = sfxAudioEl(src);
+  if(!a || a.__bad){ sfxFallback(kind); return; }
+  try{
+    a.volume = fileVol();
+    a.currentTime = 0;
+    var p = a.play();
+    if(p && p.catch) p.catch(function(){ sfxFallback(kind); });
+  }catch(e){ sfxFallback(kind); }
 }
 
 /* 设计约束：振幅 0.16–0.30，时长 0.85–1.0 秒，3–6 个音的短乐句，答对上行/明亮、答错下行/失谐 */
@@ -782,7 +807,7 @@ function sfx(kind){
   // 关键：随机只决定"用哪一套"，对/错仍由 kind 决定，二者不会混淆
   var p = PACKS[pickPack()];
   var vib = function(){ try{ if(navigator.vibrate) navigator.vibrate(kind === 'ok' ? 45 : [0, 45, 60, 45]); }catch(e){} };
-  if(p.file){ playSfxFile(kind === 'ok' ? p.file.ok : p.file.bad); vib(); return; }   // 文件型：播真实录音
+  if(p.file){ playSfxFile(kind === 'ok' ? p.file.ok : p.file.bad, kind); vib(); return; }   // 文件型：播真实录音
   var c = audioCtx(); if(!c) return;
   if(kind === 'ok') p.ok(c); else p.bad(c);                                       // 合成型：WebAudio 实时合成
   vib();

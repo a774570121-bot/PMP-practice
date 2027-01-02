@@ -1,10 +1,10 @@
 ﻿# PMP 刷题 · Android 版
 
-离线可用的 PMP 考试刷题 App，安卓安装包在 `dist/PMP-v6.5.apk`（约 1145 KB，无需联网，2690 题）。
+离线可用的 PMP 考试刷题 App，安卓安装包在 `dist/PMP-v6.6.apk`（约 1149 KB，无需联网，2690 题）。
 
 ## 安装
 
-1. 把 `dist/PMP-v6.5.apk` 传到安卓手机（微信文件传输 / 数据线 / 网盘均可）
+1. 把 `dist/PMP-v6.6.apk` 传到安卓手机（微信文件传输 / 数据线 / 网盘均可）
 2. 手机上点击安装，系统提示"未知来源"时允许本次安装
 3. 桌面出现「PMP 刷题」图标，打开即用
 
@@ -702,6 +702,15 @@ token 已配置好，日常不用再设：本机用户环境变量 `GITHUB_TOKEN
 | 试运行 | `.\push_github.ps1 -DryRun` 只打印要传哪些文件；`-SkipRelease` 只推源码 |
 
 PAT 说明：token 用细粒度 PAT，只给这一个仓库的 `Contents: Read and write` + `Metadata: Read` 即可；用完记得 revoke。
+
+## v6.6（2027-01-02）修「视频提取」音效没声音：改用 audio 标签播放
+
+- 用户反馈装 v6.5 后，音效风格选「视频提取」完全没声音。定位到根因：页面跑在 `file:///android_asset/www/index.html`，WebView 默认禁止 file:// 页面发 XHR，旧实现用 `XMLHttpRequest` 读 mp3 直接被拒，`decodeAudioData` 从未拿到数据，缓冲一直是空的
+- 改成用 `<audio>` 元素播放：媒体加载走 WebView 的资源通道，不受 file:// 同源限制；启动时仍把 ok/bad 两段预加载好，判分或点试听即时出声
+- 另加三层兜底，保证任何一台设备都不会彻底静音：`error` 事件把该档标坏、`play()` 抛异常、`play()` 返回 rejected，任一种都自动退回第 1 套合成音顶上
+- 音量档（小/中/大）映射到音频元素音量（0.52 / 0.68 / 1.0），与合成音听感对齐，不会一个炸一个闷
+- WebView 设置一并放开 file 资源访问（`setAllowFileAccessFromFileURLs` / `setAllowUniversalAccessFromFileURLs`）；离线 App 只加载自带 assets，没有任何远程内容
+- 版本：versionCode 57 / versionName 6.6 / 1,149 KB（1,176,831 B）/ SHA-256 `B78BD6DC2E0CA06E4811A0EBF9906D5DAB80857507075530F83D89AEB4A2443F` / 证书与前版一致（可覆盖安装不丢记录）
 
 ## v6.5（2027-01-02）新增「视频提取」音效包：真实录音提示音
 
