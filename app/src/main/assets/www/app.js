@@ -14,8 +14,17 @@ BANK.forEach(function(q){ byId[q.id] = q; });
 
 /* ---------- 中文译文（bank_zh） ---------- */
 /* ---------- 版本更新记录（每次升版在最前面加一条，n 为要点数组） ---------- */
-var APP_VER = '6.7';
+var APP_VER = '6.8';
 var VERSIONS = [
+  {v:'6.8', d:'2027-01-02', t:'首页「错题重做」一键直达做题页', n:[
+    '原来首页点「错题重做」只是跳到错题本列表，还得再点一次「开始重做」才进题页；现在点一下就开刷，第一题直接铺开',
+    '入口上直接写明还剩几道：「待攻克 7 道，点一下直接开刷，直到全对」，不用先进列表数一遍',
+    '报错不会闷响：一道错题都没有时点它，弹提示「当前没有待攻克的错题，先去练几道」并落到错题本，不会进到空题页',
+    '错题本里的「开始重做」按钮也统一走这套直达逻辑，两处行为一致；收藏的「顺序复习」保持原样',
+    '题页标题会显示「错题重做」而不是「练习」，一眼知道自己在清错题；答对即标记掌握，返回首页错题数立刻减一',
+    '练习、模拟考试两个入口未改动',
+    '版本：versionCode 59 / versionName 6.8'
+  ]},
   {v:'6.7', d:'2027-01-02', t:'「视频提取」扩成 5 套真实录音音效', n:[
     '上一版只从视频里挑了 1 组（叮咚 + 答题错误），这次把整支视频 16.9 秒里 20 多个音效逐帧（0.5 秒精度）按屏幕标签对齐，重新切了 10 段出来',
     '音效风格从 7 套变 11 套：前 5 套都是视频里的真实录音——叮咚 / 提示正确 / 任务完成 / 捡金币 / 警报，每套都有独立的答对音和答错音',
@@ -1039,7 +1048,7 @@ function viewHome(){
   h += '<div class="card pad0">'
      + entry('练习模式','按领域逐题精练，即时看解析','practice')
      + entry('模拟考试','随机组卷 · 计时 · 交卷算分','exam')
-     + entry('错题重做','只刷做错过的题，直到全对','wrong')
+     + entry('错题重做', st.wrong ? '待攻克 '+st.wrong+' 道，点一下直接开刷，直到全对' : '当前没有待攻克的错题，先去练几道', 'wrong', 'redoWrong')
      + '</div>';
 
   h += '<div class="sec-title"><span>领域掌握度</span></div><div class="card pad0">';
@@ -1077,8 +1086,10 @@ function resumeCard(){
     + '<div class="pbar" style="margin-top:9px"><i style="width:'+p+'%;background:linear-gradient(90deg,var(--acc),var(--acc2))"></i></div>'
     + '</div><div class="btn sm">继续</div></div></div>';
 }
-function entry(t, d, tab){
-  return '<div class="item" data-go="'+tab+'"><div class="grow"><div class="b" style="font-size:14px">'+t+'</div>'
+function entry(t, d, tab, act){
+  /* 带 act 的入口不挂 data-go：点了直接执行动作（如错题重做直达做题页），不先落列表 */
+  var attr = act ? ('data-act="'+act+'"') : ('data-go="'+tab+'"');
+  return '<div class="item" '+attr+'><div class="grow"><div class="b" style="font-size:14px">'+t+'</div>'
        + '<div class="small muted">'+d+'</div></div>'
        + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--txt3)" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></div>';
 }
@@ -1256,7 +1267,7 @@ function renderQuiz(){
 
   /* 今日刷题数：与首页「今日已完成」同一口径（S.days[今天].n），练习/考试页顶部随时能看到 */
   var dkToday = today(), dnToday = (S.days[dkToday] && S.days[dkToday].n) || 0;
-  header(Q.mode==='exam' ? '模拟考试' : (Q.mode==='practice'?'练习' : '错题重做'),
+  header(Q.mode==='exam' ? '模拟考试' : (Q.redo ? '错题重做' : (Q.mode==='practice'?'练习' : '错题重做')),
          (idx+1)+' / '+total+'  ·  今日 '+dnToday+' 题', '<button class="btn sm ghost" id="btnQuit">退出</button>');
 
   var h = '<div class="quizbar">';
@@ -1561,6 +1572,18 @@ function finishPractice(){
   $('#btnAgain').onclick = function(){ startPractice('ALL'); };
 }
 
+/* 首页「错题重做」直达做题：一点就开刷，不再先落到错题列表里让用户再点一次 */
+function redoWrong(ids){
+  var list = ids && ids.length ? ids.slice()
+    : BANK.filter(function(q){ return S.rec[q.id] && !S.rec[q.id].c; }).map(function(q){ return q.id; });
+  if(!list.length){ toast('当前没有待攻克的错题，先去练几道'); go('wrong'); return; }
+  flushSession(); stopTick(); clearAutoNext();                  // 若从别的页跳来，先把旧会话结算掉
+  document.querySelectorAll('.bottombar').forEach(function(b){ b.remove(); });
+  document.querySelectorAll('.sheet-wrap').forEach(function(b){ b.remove(); });
+  Q = {mode:'practice', ids:list, i:0, ans:{}, feedback:true, redo:true, title:'错题重做'};
+  renderQuiz();
+}
+
 /* ---------- 错题 / 收藏 ---------- */
 var wrongTab = 'wrong';
 function viewWrong(){
@@ -1594,7 +1617,8 @@ function viewWrong(){
     };
   });
   if($('#btnRedoAll')) $('#btnRedoAll').onclick = function(){
-    Q = {mode:'practice', ids:ids.slice(), i:0, ans:{}, feedback:true, title:wrongTab==='wrong'?'错题重做':'收藏复习'};
+    if(wrongTab === 'wrong'){ redoWrong(ids); return; }        // 错题：与首页入口同一套直达逻辑
+    Q = {mode:'practice', ids:ids.slice(), i:0, ans:{}, feedback:true, title:'收藏复习'};
     renderQuiz();
   };
 }
@@ -1986,6 +2010,10 @@ document.querySelectorAll('#tabbar a').forEach(function(a){
   a.onclick = function(e){ e.preventDefault(); go(a.getAttribute('data-tab')); };
 });
 document.addEventListener('click', function(e){
+  var act = e.target.closest('[data-act]');
+  if(act){
+    if(act.getAttribute('data-act') === 'redoWrong'){ e.preventDefault(); redoWrong(); return; }
+  }
   var el = e.target.closest('[data-go]');
   if(el){ go(el.getAttribute('data-go')); }
 });

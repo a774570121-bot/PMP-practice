@@ -17,8 +17,8 @@ $SRC  = Join-Path $W 'src'
 $OUT  = Join-Path $W 'build'
 $DATA = Join-Path $PROJ 'app\src\main\assets\www\data'
 
-$VER   = '6.7'      # versionName（次版本 0-9，满 9 进主版本）
-$VCODE = 58         # versionCode，连续递增
+$VER   = '6.8'      # versionName（次版本 0-9，满 9 进主版本）
+$VCODE = 59         # versionCode，连续递增
 
 $GENB = Join-Path $PROJ 'gen_bank.js'
 if (-not (Test-Path $GENB)) { $GENB = Join-Path $W 'gen_bank.js' }
