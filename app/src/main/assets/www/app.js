@@ -14,8 +14,16 @@ BANK.forEach(function(q){ byId[q.id] = q; });
 
 /* ---------- 中文译文（bank_zh） ---------- */
 /* ---------- 版本更新记录（每次升版在最前面加一条，n 为要点数组） ---------- */
-var APP_VER = '6.8';
+var APP_VER = '6.9';
 var VERSIONS = [
+  {v:'6.9', d:'2027-01-02', t:'首页错题入口与「继续上次练习」都能点进去刷题', n:[
+    '「待攻克错题」那张数字卡原来只是显示，点了没反应；现在整张卡可点，点一下直接开刷错题，卡上还多了「点此开刷 ›」的提示',
+    '「继续上次练习」卡片改成由全局点击统一接管（原先挂在卡片上的单次绑定，页面重绘或个别机型上会丢），点卡片任意位置——图标、文字、进度条、右边的「继续」——都能进',
+    '恢复上次练习时会先校验存档：题目已不在题库的自动跳过、记录的题号越界或落在已答过的题上，自动跳到最近一道没答的题，不再出现「点了没反应」或停在空页',
+    '上次那批题已经全部答完或都已失效时，不再白点：弹一句提示并清掉旧会话，回首页重新挑',
+    '答对即标记掌握、退回首页错题数立刻减一，这两点与上一版一致；练习、模拟考试入口未动',
+    '版本：versionCode 60 / versionName 6.9'
+  ]},
   {v:'6.8', d:'2027-01-02', t:'首页「错题重做」一键直达做题页', n:[
     '原来首页点「错题重做」只是跳到错题本列表，还得再点一次「开始重做」才进题页；现在点一下就开刷，第一题直接铺开',
     '入口上直接写明还剩几道：「待攻克 7 道，点一下直接开刷，直到全对」，不用先进列表数一遍',
@@ -1038,7 +1046,8 @@ function viewHome(){
   h += '<div class="stats st4">'
      + '<div class="stat"><div class="v">'+st.answered+'</div><div class="k">累计答题</div></div>'
      + '<div class="stat"><div class="v">'+st.acc+'%</div><div class="k">总正确率</div></div>'
-     + '<div class="stat"><div class="v" style="color:var(--bad)">'+st.wrong+'</div><div class="k">待攻克错题</div></div>'
+     + '<div class="stat tap" data-act="redoWrong" role="button" aria-label="待攻克错题，点一下直接开刷"><div class="v" style="color:var(--bad)">'+st.wrong+'</div>'
+     + '<div class="k">待攻克错题'+(st.wrong? '<span class="tap-hint">点此开刷 ›</span>' : '')+'</div></div>'
      + '<div class="stat"><div class="v">'+durHours().toFixed(1)+'</div><div class="k">累计学时（小时）</div></div>'
      + '<div class="stat wide"><div class="v">'+avgQText()+'</div><div class="k">平均每题用时 · 共 '+(S.qcount||0)+' 题计次</div></div>'
      + '</div>';
@@ -1066,8 +1075,8 @@ function viewHome(){
   h += '<div class="card" style="margin-top:10px"><div class="xs dim">模拟卷的 1445 道题已按考点自动归入人员 / 过程 / 业务环境，并同时保留在「模拟卷」栏目；两处共享掌握状态。</div></div>';
 
   screen.innerHTML = h;
-  var r = screen.querySelector('[data-act="resume"]');
-  if(r) r.onclick = function(){ Q = S.practice; Q.feedback = true; Q.ms = Q.ms||0; Q.t0 = 0; renderQuiz(); };
+  /* 「继续上次练习」与「待攻克错题」的点击统一由 document 上的委托处理（见文件末尾），
+     这里不再单独绑定 onclick：卡片重绘、换主题、个别机型的绑定丢失都不会再出现点不动 */
 }
 /* 首页顶部「继续上次练习」：只在真有未作答的题时出现，位置在 hero 卡之前 */
 function resumeCard(){
@@ -1572,10 +1581,42 @@ function finishPractice(){
   $('#btnAgain').onclick = function(){ startPractice('ALL'); };
 }
 
+/* 首页「继续上次练习」：从存档恢复未完成的练习/错题重做。
+   坏存档会自愈——题库里没有的题跳过、题号越界或落在已答过的题上自动跳到下一道没答的题，
+   全部答完或全部失效时给提示并清掉旧会话，不再出现「点了没反应」。 */
+function resumePractice(){
+  var sp = S.practice;
+  if(!(sp && sp.ids && sp.ids.length)){ toast('没有未完成的练习，挑个领域开始吧'); go('practice'); return; }
+  var keep = [], map = {};
+  sp.ids.forEach(function(id, j){ if(byId[id]){ map[j] = keep.length; keep.push(id); } });
+  if(!keep.length){ S.practice = null; save(); toast('上次那批题已经不在题库里了'); go('home'); return; }
+  var oldAns = sp.ans || {}, oldSub = sp.sub || {}, ans = {}, sub = {};
+  Object.keys(oldAns).forEach(function(k){ var j = +k; if(map[j] !== undefined) ans[map[j]] = oldAns[k]; });
+  Object.keys(oldSub).forEach(function(k){ var j = +k; if(map[j] !== undefined) sub[map[j]] = oldSub[k]; });
+  var done = function(j){ return ans[j] !== undefined || sub[j] !== undefined; };
+  var left = 0;
+  keep.forEach(function(id, j){ if(!done(j)) left++; });
+  if(!left){ S.practice = null; save(); toast('上次的练习已经全部答完了'); go('home'); return; }
+  var i = parseInt(sp.i, 10); if(isNaN(i) || i < 0 || i >= keep.length) i = 0;
+  if(done(i)){                                        // 记录的题号落在已答过的题上：顺序找最近一道没答的
+    for(var k = 1; k <= keep.length; k++){
+      var j2 = (i + k) % keep.length;
+      if(!done(j2)){ i = j2; break; }
+    }
+  }
+  flushSession(); stopTick(); clearAutoNext();
+  document.querySelectorAll('.bottombar').forEach(function(b){ b.remove(); });
+  document.querySelectorAll('.sheet-wrap').forEach(function(b){ b.remove(); });
+  Q = {mode:'practice', ids:keep, i:i, ans:ans, sub:sub, feedback:true, redo:!!sp.redo,
+       title:(sp.title || '练习'), ms:(sp.ms || 0), qdone:{}, qi:0, t0:0};
+  renderQuiz();
+}
+
 /* 首页「错题重做」直达做题：一点就开刷，不再先落到错题列表里让用户再点一次 */
 function redoWrong(ids){
-  var list = ids && ids.length ? ids.slice()
-    : BANK.filter(function(q){ return S.rec[q.id] && !S.rec[q.id].c; }).map(function(q){ return q.id; });
+  var list = (ids && ids.length ? ids.slice()
+    : BANK.filter(function(q){ return S.rec[q.id] && !S.rec[q.id].c; }).map(function(q){ return q.id; })
+  ).filter(function(id){ return !!byId[id]; });                // 题库里已经没有的题直接跳过，避免进到空题页
   if(!list.length){ toast('当前没有待攻克的错题，先去练几道'); go('wrong'); return; }
   flushSession(); stopTick(); clearAutoNext();                  // 若从别的页跳来，先把旧会话结算掉
   document.querySelectorAll('.bottombar').forEach(function(b){ b.remove(); });
@@ -2012,7 +2053,9 @@ document.querySelectorAll('#tabbar a').forEach(function(a){
 document.addEventListener('click', function(e){
   var act = e.target.closest('[data-act]');
   if(act){
-    if(act.getAttribute('data-act') === 'redoWrong'){ e.preventDefault(); redoWrong(); return; }
+    var a = act.getAttribute('data-act');
+    if(a === 'redoWrong'){ e.preventDefault(); redoWrong(); return; }
+    if(a === 'resume'){ e.preventDefault(); resumePractice(); return; }
   }
   var el = e.target.closest('[data-go]');
   if(el){ go(el.getAttribute('data-go')); }

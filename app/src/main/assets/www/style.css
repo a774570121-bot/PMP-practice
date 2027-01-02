@@ -75,6 +75,9 @@ h3{margin:0 0 2px;font-size:15px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
 .stat .v{font-size:20px;font-weight:800}
 .stat .k{font-size:11px;color:var(--txt2);margin-top:2px}
+.stat.tap{cursor:pointer;transition:transform .12s}                       /* 待攻克错题：整张卡可点，直接开刷 */
+.stat.tap:active{transform:scale(.985)}
+.tap-hint{display:inline-block;margin-left:3px;font-size:10px;font-weight:700;color:var(--acc);opacity:.9}
 
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:14px;padding:14px 18px;font-size:15px;font-weight:600;color:var(--onacc,#fff);background:linear-gradient(135deg,var(--acc),var(--acc2));width:100%;font-family:inherit}
 .btn:active{transform:scale(.985);opacity:.92}
